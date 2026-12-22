@@ -1,6 +1,6 @@
 # Climb it or topple it
 
-Up a pole, over a wall, or bring the other side's down. 9 games, strongest first. Back to [the research](../research.md).
+Up a pole, over a wall, or bring the other side's down. 8 games, strongest first. Back to [the research](../research.md).
 
 ## Bo-taoshi (pole toppling)
 
@@ -116,30 +116,6 @@ Local names: Epoo korio (an epoo is the mound built by a scrub hen)
 - **How sure:** the sources are thin or few, so check again before building on the details.
 
 Sources: [Epoo korio - Yulunga: Traditional Indigenous Games, Australian Sports Commission](https://www.sportaus.gov.au/__data/assets/pdf_file/0009/704826/epoo_korio.pdf)
-
-## Beat the cat out of the barrel
-
-**Good** · Denmark, Sweden (Scania), Faroe Islands
-
-Local names: Slå katten af tønden (Danish)
-
-**How it is really played.** A wooden barrel full of sweets is hung up, sometimes with a cat painted on it. Players take turns to strike it with a club, and it breaks apart bit by bit. Whoever knocks out the bottom so the sweets fall becomes Queen of Cats. Play goes on until the last piece falls, and the one who brings it down is King of Cats. In Store Magleby it is done at a gallop on horseback.
-
-**Players.** 25 to 30 riders in the Store Magleby version; otherwise not stated
-
-**When.** Fastelavn (Shrovetide carnival), in February or early March
-
-**Worth stealing.** In some towns, breaking the barrel once earned you a year free of taxes.
-
-**As a round.** Take turns swinging at a hanging barrel of sweets. It loses staves bit by bit; you want to be the one who breaks the last piece, not the one before. A game of chicken, with sweets to scramble for.
-
-- **Eight players:** 8 in turns
-- **Asks of the engine:** A hanging body on a rope with parts welded on
-- **Origin:** Possibly brought by Dutch settlers near Copenhagen in the 1500s; similar customs were known in Holland and Germany. Sources disagree on the old live cat (killed, or let go) and when it stopped (early 1800s, or as late as the 1880s).
-- **Care:** Originally a live cat was put in the barrel. Do not show a real animal inside. Related goose-pulling games were also cruel.
-- **Close to:** Similar in idea to a piñata
-
-Sources: [Wikipedia: Fastelavn](https://en.wikipedia.org/wiki/Fastelavn) · [Copenhagen Post: Fastelavn in years gone by](https://cphpost.dk/2018-02-11/history/kids-not-the-only-ones-up-to-mischief-at-fastelavn-in-years-gone-by) · [Visit Dragør: Store Magleby Shrovetide feast](https://www.visitdragor.com/dragor/experiences/store-magleby-shrovetide-feast)
 
 ## Qianggu (ghost grappling)
 

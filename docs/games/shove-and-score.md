@@ -2,6 +2,31 @@
 
 Two sides, one thing to move. 19 games, strongest first. Back to [the research](../research.md).
 
+## Burning ball (Purepecha hockey)
+
+**Strong pick** · Mexico (Purepecha people, Michoacan)
+
+Local names: Uarhukua Ch'anakua (Purepecha, roughly 'game with sticks'); pasarutakua for the night fire version; pelota purepecha (Spanish)
+
+**How it is really played.** Two teams with curved wooden sticks try to drive a ball over the other side's goal line on a very long, narrow court or down a village street. Play opens with one player from each side tapping sticks together three times before the ball is thrown in. In the night version the ball is set alight and players keep hitting it while it burns. In one formal version the first score ends the match.
+
+**Players.** Sources differ: 5 a side, '5 or more', or 6 to 8 a side
+
+**When.** Village and street games in the Michoacan highlands, played by men, women and children; also a league and exhibition matches, now in about 10 Mexican states.
+
+**Worth stealing.** The street version can be one lap of a city block, with the start point as the finish line. Balls were once reportedly made from hundreds of monarch butterfly cocoons.
+
+**As a round.** Two teams with sticks in a pitch-dark arena, and the burning ball is the only light. Leave it still and it burns away the floor under it, so everyone wants it moving. The arena shrinks until one goal decides it. The ball is the lamp, the prize and the danger, and nobody can hide with it.
+
+**Closer to the real game.** Street hockey at night on a long, narrow street, with goal lines at each end and a ball that sets small fires.
+
+- **Eight players:** 4 against 4
+- **Asks of the engine:** Stick hits, a ball that gives light, floor tiles that vanish; the light on a moving ball needs an early trial
+- **Origin:** Often said to be about 3,500 years old. That is a belief based on old offerings and a Teotihuacan mural showing something similar, not proof of the same game.
+- **Care:** Tied to Purepecha belief: the burning ball stands for the sun and the match for the struggle of light and darkness. A living people's heritage; credit them. Real fire.
+
+Sources: [World Ethnosport - Purhepecha ball](https://worldethnosport.org/purhepecha-ball) · [Google Arts & Culture - Purepecha ball game story](https://artsandculture.google.com/story/iQWRfAXOAq82tA) · [Wikipedia - Pelota purepecha](https://en.wikipedia.org/wiki/Pelota_pur%C3%A9pecha)
+
 ## Game of the Bridge (reverse tug-of-war)
 
 **Good** · Italy (Pisa)
@@ -161,29 +186,6 @@ Local names: Kok-boru, ulak tartysh (Kyrgyz); kokpar (Kazakh); buzkashi (Dari, '
 - **Care:** Animal use: a headless carcass in traditional play, and horses and riders get hurt. Afghan buzkashi is tied to warlord patronage and was banned by the Taliban in 1996-2001. Use a dummy or silly object; modern matches already do.
 
 Sources: [Kok boru, traditional horse game (UNESCO)](https://ich.unesco.org/en/rl/kok-boru-traditional-horse-game-01294) · [Kyrgyzstan's national game, kok-boru (Global Voices)](https://globalvoices.org/2023/08/24/kyrgyzstans-national-game-kok-boru-continues-to-attract-new-fans-around-the-world/) · [Trouble lurks for buzkashi (National Geographic)](https://www.nationalgeographic.com/history/article/trouble-lurks-for-buzkashi-afghanistan-goat-grabbing-national-sport)
-
-## Burning ball (Purepecha hockey)
-
-**Good** · Mexico (Purepecha people, Michoacan)
-
-Local names: Uarhukua Ch'anakua (Purepecha, roughly 'game with sticks'); pasarutakua for the night fire version; pelota purepecha (Spanish)
-
-**How it is really played.** Two teams with curved wooden sticks try to drive a ball over the other side's goal line on a very long, narrow court or down a village street. Play opens with one player from each side tapping sticks together three times before the ball is thrown in. In the night version the ball is set alight and players keep hitting it while it burns. In one formal version the first score ends the match.
-
-**Players.** Sources differ: 5 a side, '5 or more', or 6 to 8 a side
-
-**When.** Village and street games in the Michoacan highlands, played by men, women and children; also a league and exhibition matches, now in about 10 Mexican states.
-
-**Worth stealing.** The street version can be one lap of a city block, with the start point as the finish line. Balls were once reportedly made from hundreds of monarch butterfly cocoons.
-
-**As a round.** Street hockey at night with a burning ball. It is the only light, and it sets small fires where it stops. The ball is the lamp, the prize and the danger.
-
-- **Eight players:** 4 against 4
-- **Asks of the engine:** Stick hits, a ball that gives light, small fires as hazards
-- **Origin:** Often said to be about 3,500 years old. That is a belief based on old offerings and a Teotihuacan mural showing something similar, not proof of the same game.
-- **Care:** Tied to Purepecha belief: the burning ball stands for the sun and the match for the struggle of light and darkness. A living people's heritage; credit them. Real fire.
-
-Sources: [World Ethnosport - Purhepecha ball](https://worldethnosport.org/purhepecha-ball) · [Google Arts & Culture - Purepecha ball game story](https://artsandculture.google.com/story/iQWRfAXOAq82tA) · [Wikipedia - Pelota purepecha](https://en.wikipedia.org/wiki/Pelota_pur%C3%A9pecha)
 
 ## Head ball
 

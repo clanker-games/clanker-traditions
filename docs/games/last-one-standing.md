@@ -1,6 +1,6 @@
 # Last one standing
 
-Knock-outs. Any of these can end a show. 13 games, strongest first. Back to [the research](../research.md).
+Knock-outs. Any of these can end a show. 14 games, strongest first. Back to [the research](../research.md).
 
 ## Logrolling
 
@@ -23,6 +23,32 @@ Local names: Birling; contests are called roleos
 - **Origin:** Grew out of 19th century log drives, when river crews walked on floating timber to break up jams.
 
 Sources: [NPR - Reviving the lost art of logrolling](https://www.npr.org/sections/npr-history-dept/2015/02/03/379052827/reviving-the-lost-art-of-log-rolling) · [Topend Sports - Log rolling competitions](https://www.topendsports.com/sport/list/log-rolling.htm)
+
+## Beat the cat out of the barrel
+
+**Strong pick** · Denmark, Sweden (Scania), Faroe Islands
+
+Local names: Slå katten af tønden (Danish)
+
+**How it is really played.** A wooden barrel full of sweets is hung up, sometimes with a cat painted on it. Players take turns to strike it with a club, and it breaks apart bit by bit. Whoever knocks out the bottom so the sweets fall becomes Queen of Cats. Play goes on until the last piece falls, and the one who brings it down is King of Cats. In Store Magleby it is done at a gallop on horseback.
+
+**Players.** 25 to 30 riders in the Store Magleby version; otherwise not stated
+
+**When.** Fastelavn (Shrovetide carnival), in February or early March
+
+**Worth stealing.** In some towns, breaking the barrel once earned you a year free of taxes.
+
+**As a round.** Everyone stands on one giant hanging barrel with a club each. Knock out the planks under other people while the barrel swings and spins from the hits. The last one still on it when it falls apart wins. You are breaking the thing you stand on. It can rival the log as a last round.
+
+**Closer to the real game.** Take turns clubbing a barrel of sweets on a rope, and be the one who breaks the last piece.
+
+- **Eight players:** 8 on one barrel
+- **Asks of the engine:** A heavy body hung on ropes, planks held on by joints that give way; some 30 planks is well inside the limit
+- **Origin:** Possibly brought by Dutch settlers near Copenhagen in the 1500s; similar customs were known in Holland and Germany. Sources disagree on the old live cat (killed, or let go) and when it stopped (early 1800s, or as late as the 1880s).
+- **Care:** Originally a live cat was put in the barrel. Do not show a real animal inside. Related goose-pulling games were also cruel.
+- **Close to:** Similar in idea to a piñata
+
+Sources: [Wikipedia: Fastelavn](https://en.wikipedia.org/wiki/Fastelavn) · [Copenhagen Post: Fastelavn in years gone by](https://cphpost.dk/2018-02-11/history/kids-not-the-only-ones-up-to-mischief-at-fastelavn-in-years-gone-by) · [Visit Dragør: Store Magleby Shrovetide feast](https://www.visitdragor.com/dragor/experiences/store-magleby-shrovetide-feast)
 
 ## Hopping battle (langa)
 

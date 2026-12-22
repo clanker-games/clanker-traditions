@@ -25,6 +25,31 @@ Local names: Haka pei (Rapa Nui)
 
 Sources: [Haka Pei, the extreme sport of Easter Island - Imagina Rapa Nui](https://imaginarapanui.com/en/haka-pei-the-extreme-sport-of-easter-island/) · [Sports and ancestral games at Tapati - easterisland.travel](https://www.easterisland.travel/easter-island-facts-and-info/tapati-rapa-nui-festival/sports-and-ancestral-games/) · [Easter Island's Tapati Rapa Nui - Americas Quarterly](https://www.americasquarterly.org/fulltextarticle/easter-islands-tapati-rapa-nui/) · [Mysteries of Easter Island: the Tapati Rapa Nui festival - Lonely Planet](https://www.lonelyplanet.com/articles/mysteries-of-easter-island-the-tapati-rapa-nui-festival)
 
+## Canal pole vaulting
+
+**Strong pick** · Netherlands (Friesland, Utrecht), Germany (East Frisia)
+
+Local names: Fierljeppen (West Frisian, 'far leaping'); polsstokverspringen (Dutch); Pultstockspringen (East Frisia, Germany)
+
+**How it is really played.** A jumper sprints down a ramp and leaps onto a very tall pole standing in the water. While the pole tips slowly over the canal, they climb as high as they can, then jump off onto a sand bed on the far bank. The longest leap wins, measured to the rear footprint in the sand. Climb too slowly or lean sideways and you end up in the water.
+
+**Players.** Individual turns, in club matches and classes
+
+**When.** Regional and national matches; Dutch championships
+
+**Worth stealing.** Poles are 8 to 13 m tall with a flat round plate on the foot so they do not sink into the mud. The listed Dutch record is 22.21 m.
+
+**As a round.** A race over a wide canal planted with a whole forest of tall poles. Jump onto one, climb as your weight tips it, and leap to the next before it drops you. Every pole you use stays down behind you, so the route gets worse for whoever is last. You are always on something that is falling over.
+
+**Closer to the real game.** One pole each. Sprint, grab it, climb while it tips, and jump for the far bank. The longest leap scores.
+
+- **Eight players:** 8 at once
+- **Asks of the engine:** Many poles on hinges at the foot, climbing on a moving body; only poles in use need to move
+- **Origin:** Believed to have begun with farmers crossing drainage ditches. A first official match is dated 1771 (Wikipedia); the Dutch heritage inventory dates competition matches in Friesland to the early 1920s and the federations to 1960.
+- **Close to:** Shown on the TV show The Amazing Race as 'ditch-vaulting' (season 12 and later)
+
+Sources: [Dutch Centre for Intangible Cultural Heritage: Fierljeppen](https://immaterieelerfgoed.nl/en/fierljeppen) · [Wikipedia: Fierljeppen](https://en.wikipedia.org/wiki/Fierljeppen)
+
 ## Ice canoe race
 
 **Good** · Canada (Quebec)
@@ -88,29 +113,6 @@ Local names: Part of tū'aro mā'ohi, the traditional sports of French Polynesia
 - **How sure:** the sources are thin or few, so check again before building on the details.
 
 Sources: [The Heiva Festival: Fruit Carrying Races - Macushla sailing blog](https://blog.mailasail.com/macushla/posts/2015/8/1/476-the-heiva-festival-fruit-carrying-races) · [Fruit Carrier Race, Heiva i Tahiti 2015 - TheCoconet.tv](https://www.thecoconet.tv/coco-talanoa/events/fruit-carrier-race-heiva-i-tahiti-2015/) · [Tū'aro mā'ohi: traditional sports in the spotlight - heiva.org](https://www.heiva.org/en/tuaro-maohi/)
-
-## Canal pole vaulting
-
-**Good** · Netherlands (Friesland, Utrecht), Germany (East Frisia)
-
-Local names: Fierljeppen (West Frisian, 'far leaping'); polsstokverspringen (Dutch); Pultstockspringen (East Frisia, Germany)
-
-**How it is really played.** A jumper sprints down a ramp and leaps onto a very tall pole standing in the water. While the pole tips slowly over the canal, they climb as high as they can, then jump off onto a sand bed on the far bank. The longest leap wins, measured to the rear footprint in the sand. Climb too slowly or lean sideways and you end up in the water.
-
-**Players.** Individual turns, in club matches and classes
-
-**When.** Regional and national matches; Dutch championships
-
-**Worth stealing.** Poles are 8 to 13 m tall with a flat round plate on the foot so they do not sink into the mud. The listed Dutch record is 22.21 m.
-
-**As a round.** Sprint, grab a tall pole standing in the canal, climb while it tips, and jump for the far bank. Longest leap scores; too slow and it drops you in the water. One clear moment of panic at the top of the pole.
-
-- **Eight players:** 8 in lanes, or in turns
-- **Asks of the engine:** A pole on a hinge at its foot, climbing on a moving body
-- **Origin:** Believed to have begun with farmers crossing drainage ditches. A first official match is dated 1771 (Wikipedia); the Dutch heritage inventory dates competition matches in Friesland to the early 1920s and the federations to 1960.
-- **Close to:** Shown on the TV show The Amazing Race as 'ditch-vaulting' (season 12 and later)
-
-Sources: [Dutch Centre for Intangible Cultural Heritage: Fierljeppen](https://immaterieelerfgoed.nl/en/fierljeppen) · [Wikipedia: Fierljeppen](https://en.wikipedia.org/wiki/Fierljeppen)
 
 ## Cooper's Hill cheese rolling
 
