@@ -149,3 +149,19 @@ pub fn pointing(way: Vec3) -> Turn3 {
     let climb = trig::atan2(way.z, flat);
     Turn3::about_z(heading) * Turn3::about(vec3(0.0, 1.0, 0.0), -climb)
 }
+
+/// The turn of something upright that leans `tip`: a way along the ground, as
+/// long as the angle in radians.
+pub fn tipped(tip: Vec2) -> Turn3 {
+    let way = tip.normalized();
+    if way == Vec2::ZERO {
+        return Turn3::NONE;
+    }
+    Turn3::about(vec3(-way.y, way.x, 0.0), tip.length())
+}
+
+/// Where `high` along something upright on `foot` is, when it leans `tip`.
+pub fn along(foot: Vec3, tip: Vec2, high: f32) -> Vec3 {
+    let (sin, cos) = trig::sin_cos(tip.length());
+    foot + (tip.normalized() * (sin * high)).at_height(cos * high)
+}

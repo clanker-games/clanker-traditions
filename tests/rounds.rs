@@ -181,4 +181,5 @@ macro_rules! rounds {
 
 rounds! {
     haka_pei: Bounds { most: 60, over: 15.0..40.0, first: 3.0, teams: false }, idle wins at most 1;
+    canal_poles: Bounds { most: 120, over: 20.0..60.0, first: 12.0, teams: false }, idle wins at most 0;
 }

@@ -3,7 +3,7 @@
 # are units a second, times are seconds. docs/rounds/logrolling.md says what
 # each one was seen to do.
 
-start = "menu"          # where the game opens: the pick screen, or a round's id: "logrolling", "haka_pei"
+start = "menu"          # where the game opens: the pick screen, or a round's id: see src/rounds.rs
 watch = false           # true to watch: a bot plays your seat too
 
 # What every round but logrolling shares.
@@ -26,6 +26,19 @@ rock_shake = 0.85       # a rock met full on, at speed
 rock_slow = 0.5
 bump_shake = 0.0014     # for each unit a second two sleds meet at, sideways
 steady = 0.17           # how much of the shaking goes in a second
+
+# Canal poles: leap from pole to pole. docs/rounds/canal-poles.md
+[canal_poles]
+run = 85.0              # on the bank
+swim = 34.0
+climb = 34.0            # up the pole, all the while
+topple = 3.2            # how fast a pole that leans goes on leaning
+lean = 0.7              # how much the arrows tip it
+leap = 78.0             # how fast a leap goes along
+rise = 74.0             # and up
+gravity = 300.0
+apart = 82.0            # from one row of poles to the next
+after_first = 8.0       # how long the rest have once one is home
 
 # Logrolling. docs/rounds/logrolling.md
 [log]
