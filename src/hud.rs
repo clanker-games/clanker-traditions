@@ -97,7 +97,8 @@ pub fn draw(round: &dyn Play, tuning: &Tuning, camera: Camera3, words: &Words, d
         }
         Phase::Playing => {
             if let Some(out) = words.out.as_ref().filter(|_| !round.is_in(0)) {
-                centered(d, 62.0, out, 2, INK, ("place", 0));
+                let scale = if out.len() > 38 { 1 } else { 2 };
+                centered(d, 62.0, out, scale, INK, ("place", 0));
             }
         }
         Phase::Over => {

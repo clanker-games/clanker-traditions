@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::canal_poles::CanalPoles;
 use crate::haka_pei::HakaPei;
 use crate::logrolling::{self, Logrolling};
+use crate::mamba::Mamba;
 use crate::party::{self, Play};
 use crate::{Event, Tuning, look};
 
@@ -26,7 +27,7 @@ pub struct Card {
     pub buttons: &'static str,
 }
 
-pub const CARDS: [Card; 3] = [
+pub const CARDS: [Card; 4] = [
     Card {
         id: "logrolling",
         title: "LOGROLLING",
@@ -51,6 +52,14 @@ pub const CARDS: [Card; 3] = [
         truth: "REAL POLES ARE 8 TO 13 METERS TALL, WITH A FLAT PLATE ON THE FOOT SO THEY DO NOT SINK IN THE MUD.",
         buttons: "ARROWS LEAN AND AIM, {a} LEAPS",
     },
+    Card {
+        id: "mamba",
+        title: "MAMBA",
+        from: "A PLAYGROUND GAME OF SOUTH AFRICA",
+        how: "ONE IS THE SNAKE. WHOEVER IT CATCHES HOLDS ON BEHIND, AND NOBODY MAY PASS THROUGH THE BODY. THE LAST ONE FREE WINS IF THEY STAY SO.",
+        truth: "IN THE YARD, THE LAST ONE FREE BECOMES THE NEXT MAMBA. HERE TOO.",
+        buttons: "ARROWS RUN, {a} DASHES",
+    },
 ];
 
 /// The round a card is for, being played.
@@ -60,6 +69,7 @@ pub enum Round {
     Logrolling(Box<Logrolling>),
     HakaPei(Box<HakaPei>),
     CanalPoles(Box<CanalPoles>),
+    Mamba(Box<Mamba>),
 }
 
 impl Round {
@@ -68,7 +78,8 @@ impl Round {
         match card {
             0 => Round::Logrolling(Box::new(Logrolling::new(seed, tuning))),
             1 => Round::HakaPei(Box::new(HakaPei::new(seed, tuning))),
-            _ => Round::CanalPoles(Box::new(CanalPoles::new(seed, tuning))),
+            2 => Round::CanalPoles(Box::new(CanalPoles::new(seed, tuning))),
+            _ => Round::Mamba(Box::new(Mamba::new(seed, tuning))),
         }
     }
 
@@ -78,6 +89,7 @@ impl Round {
             Round::Logrolling(_) => return None,
             Round::HakaPei(round) => &**round,
             Round::CanalPoles(round) => &**round,
+            Round::Mamba(round) => &**round,
         })
     }
 
@@ -86,6 +98,7 @@ impl Round {
             Round::Logrolling(_) => return None,
             Round::HakaPei(round) => &mut **round,
             Round::CanalPoles(round) => &mut **round,
+            Round::Mamba(round) => &mut **round,
         })
     }
 

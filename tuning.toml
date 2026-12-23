@@ -40,6 +40,22 @@ gravity = 300.0
 apart = 82.0            # from one row of poles to the next
 after_first = 8.0       # how long the rest have once one is home
 
+# Mamba: the snake that grows. docs/rounds/mamba.md
+[mamba]
+free = 86.0             # how fast the free run
+snake = 80.0            # and the snake's head
+quicker = 0.28          # what the head gains with each second
+drag = 2.0              # and loses to each one holding on behind
+grip = 520.0            # how fast a runner turns or stops
+dash = 1.9              # times as fast, in a dash or a lunge
+dash_time = 0.22
+dash_rest = 2.2
+sway = 60.0             # how hard the caught pull the body to a side
+head_start = 1.5        # how long the mamba stands and counts
+outside = 0.4           # how long off the square before you are caught
+last_stand = 6.0       # how long the last one must stay free
+time = 75.0             # after which everyone still free wins
+
 # Logrolling. docs/rounds/logrolling.md
 [log]
 weight = 32.0           # in players: a light log runs away under many feet

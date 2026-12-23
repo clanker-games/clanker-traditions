@@ -14,6 +14,7 @@ v0.3, dated today, and commits nothing. -->
 - Logrolling, the first round: eight on one log, the river turns it, and the last one dry wins.
 - Haka pei: eight banana-trunk sleds race down a volcano with no brakes. Lean, hop the gullies, and go the farthest.
 - Canal poles: a race over a canal on tall poles that tip under your weight. Climb, and leap to the next before you are in the water.
+- Mamba: one is the snake, everyone it catches joins the tail, and nobody passes through. Stay free to the end.
 
 ## Interface
 

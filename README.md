@@ -4,7 +4,7 @@ A 3D party game made of short rounds, each inspired by a game that people somewh
 
 The name is a working title. Each round is a first playable version against seven bots, to find out which are fun before anything is added. The game opens on a screen to pick one.
 
-Playable so far: logrolling, haka pei, canal poles.
+Playable so far: logrolling, haka pei, canal poles, mamba.
 
 - [docs/research.md](docs/research.md): start here. The strongest picks, what the engine can carry, and what to handle with care.
 - [docs/rounds/](docs/rounds/): what each round is, how to play it and what is not known about it.

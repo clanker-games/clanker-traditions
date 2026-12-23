@@ -8,7 +8,7 @@
 //! - `party`: what the rounds share: the drum, the buttons, places and wins.
 //! - `walker`, `figure`, `hud`: a player on the ground, how players look, and
 //!   what is written over the picture.
-//! - `haka_pei`, `canal_poles`: a round to a file, its rules, its bots and its drawing.
+//! - `haka_pei`, `canal_poles`, `mamba`: a round to a file, its rules, its bots and its drawing.
 //! - `logrolling`, with `feet`, `bots` and `look`: the first round, which has
 //!   files of its own for each.
 //!
@@ -26,6 +26,7 @@ pub mod haka_pei;
 pub mod hud;
 pub mod logrolling;
 pub mod look;
+pub mod mamba;
 pub mod menu;
 pub mod party;
 pub mod rounds;
@@ -53,6 +54,7 @@ pub struct Tuning {
     pub party: PartyTuning,
     pub haka_pei: haka_pei::HakaPeiTuning,
     pub canal_poles: canal_poles::CanalPolesTuning,
+    pub mamba: mamba::MambaTuning,
     pub log: LogTuning,
     pub feet: FeetTuning,
     pub river: RiverTuning,

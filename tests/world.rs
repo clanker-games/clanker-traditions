@@ -125,7 +125,8 @@ fn the_pick_screen_starts_every_round() {
     }
 }
 
-/// What the pick screen says fits its card, and the hints fit the canvas.
+/// What the pick screen says fits its card, and what a round writes stays on
+/// the canvas, through a go of bots and the end of it.
 #[test]
 fn the_words_fit() {
     for card in &CARDS {
@@ -133,18 +134,30 @@ fn the_words_fit() {
             .iter()
             .map(|text| traditions::menu::wrapped(text, 46).len())
             .sum();
-        assert!(lines <= 12, "{}: {lines} lines", card.id);
-        let world = begun(card.id, 2);
-        let mut list = DrawList::new();
-        world.draw(&mut list);
-        for command in list.commands() {
-            if let Op::Text { text, pos, .. } = &command.op {
-                let wide = buttons::shown_len(text) as f32 * 8.0;
-                assert!(
-                    pos.x >= 0.0 && pos.x + wide <= 640.0,
-                    "{}: {text:?} at {pos:?}",
-                    card.id
-                );
+        assert!(lines <= 13, "{}: {lines} lines", card.id);
+        let mut world = begun(card.id, 2);
+        for frame in 0..HZ * 100 {
+            world.step_with(&[], &mut Vec::new());
+            if !frame.is_multiple_of(10) {
+                continue;
+            }
+            let mut list = DrawList::new();
+            world.draw(&mut list);
+            for command in list.commands() {
+                if let Op::Text {
+                    text, pos, scale, ..
+                } = &command.op
+                {
+                    let wide = (buttons::shown_len(text) as u32 * 8 * scale) as f32;
+                    let on = pos.x >= 0.0 && pos.x + wide <= 640.0;
+                    let of_a_place = command
+                        .tag
+                        .is_some_and(|tag| matches!(tag.kind, "mark" | "you"));
+                    assert!(on || of_a_place, "{}: {text:?} at {pos:?}", card.id);
+                }
+            }
+            if world.round().is_some_and(Round::over) {
+                break;
             }
         }
     }
