@@ -1,0 +1,41 @@
+# The numbers a person tunes while watching: `cargo play` takes an edit as it is
+# saved. A unit is a sixteenth of a meter, and a player is 20 units tall. Speeds
+# are units a second, times are seconds. docs/rounds/logrolling.md says what
+# each one was seen to do.
+
+[log]
+weight = 32.0           # in players: a light log runs away under many feet
+
+[feet]
+walk = 40.0             # across the log, on top of keeping up with it
+along = 45.0            # along the log
+top_run = 110.0         # the fastest feet go over the bark
+grip = 1.0              # at the start of a fall, as a share of a player's weight
+grip_late = 0.7         # once the river is at its fastest
+idle = 0.2              # how much of the log's turn feet match with nothing held
+share = 0.4             # how much of a step the log feels
+slip_slope = 0.6        # lose your footing where the log is this steep: 1 is flat
+
+[river]
+slow = 35.0             # what it drives the bark at, as a fall begins
+fast = 75.0             # and at its fastest
+speed_up = 35.0         # how long it takes to get there
+pull = 2.0              # how hard it takes hold of the log
+top_spin = 95.0         # past this the water holds the log back
+swap_every = 5.0        # between changes of direction, a third more or less
+swap_chance = 0.75      # that a change is a change
+warning = 0.5           # how long the ripples show it first
+
+[fall]
+beats = 3               # of the drum before the river starts
+beat = 0.5
+dead_heat = 0.2         # the last two in within this share the win
+rest = 4.0              # before the next fall, unless a button is pressed
+
+[bots]
+quick = 0.17            # how late the best of them sees the log
+slow = 0.33             # and the worst
+sure = 1.5              # how far off the best judges where it stands
+unsure = 6.0            # and the worst
+look_ahead = 0.2
+dead_zone = 3.0

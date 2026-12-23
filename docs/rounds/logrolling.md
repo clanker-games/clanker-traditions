@@ -82,6 +82,18 @@ A match plays on the engine's rollback, as Land Ho! does. The physics is small: 
 
 The menu that strings rounds together waits for a second round.
 
+## As built
+
+The first step is in the game, as `src/logrolling.rs`, `src/feet.rs` and `src/bots.rs`, with its numbers in `tuning.toml`. It differs from the plan in these ways.
+
+- A player loses their footing where the log is steeper than `slip_slope`, and then tumbles, no longer held upright.
+- The ripples on the far side of the log are hidden by it, so white arrows at both ends show the river about to turn and which way.
+- The camera is higher than first drawn, so where you stand across the top can be seen.
+- Falls follow one another with no count of three and no points: those are the second step. Someone who fell in can press `a` to start again and not wait for the bots.
+- The sounds are presets of the engine that nobody has heard yet.
+
+Among eight bots, over 12 falls, the first is in after 17 to 29 seconds and the fall is over after 31 to 40. The better half of the bots wins 102 of 120. A player who stands still is in about two seconds after the drum.
+
 ## The owner's choices
 
 Each has a default, used unless the owner says otherwise.

@@ -1,0 +1,37 @@
+# The river's colors: KEY NAME #rrggbb. Each material is a ramp from dark to
+# light. The scene has a soft light, so a face is drawn between two colors of
+# its ramp. The players' colors are in src/look.rs.
+a bark_0  #2f1f18
+b bark_1  #4a3022
+c bark    #6b4730
+d bark_3  #8d6243
+e bark_4  #b08560
+u peel_0  #a07a4c
+v peel_1  #c29a66
+w peel    #dcb981
+x peel_3  #eed5a6
+y peel_4  #f9ebcb
+2 water_0 #1c5a86
+3 water   #2f7fb0
+4 water_2 #5ba6cf
+5 foam    #cfeaf5
+f pine_0  #14382b
+g pine_1  #1d5038
+h pine    #2a6c46
+i pine_3  #438c5a
+j pine_4  #6bb078
+k grass_0 #3b6b30
+l grass_1 #55893f
+m grass   #74a850
+n grass_3 #98c468
+o grass_4 #bcdc8a
+q stone_0 #4a4f5b
+r stone_1 #666c79
+s stone   #868c99
+t stone_3 #a9aeb9
+ramp bark a b c d e
+ramp peel u v w x y
+ramp water 2 3 4 5
+ramp pine f g h i j
+ramp grass k l m n o
+ramp stone q r s t
