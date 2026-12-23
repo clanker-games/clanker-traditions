@@ -56,6 +56,22 @@ outside = 0.4           # how long off the square before you are caught
 last_stand = 6.0       # how long the last one must stay free
 time = 75.0             # after which everyone still free wins
 
+# The clog race: one pair of clogs to a team. docs/rounds/clog-race.md
+[clog_race]
+slow = 0.68             # from beat to beat as they set off
+fast = 0.4              # and at their best
+window = 0.32           # how far off a press may be, as a share of the beat
+stride = 24.0           # how far a step takes them, a little more when tight
+quicken = 0.03          # what a tight step takes off the beat
+slacken = 0.05          # and what each slip adds
+slip = 0.34             # how much a slip shakes them: at 1 they go over
+trip = 1.9              # times as much, for a bar
+steady = 0.14           # how much of it a clean step takes away
+down = 1.7              # on the ground
+sure = 0.05             # how far off the best bot presses, as a share of the beat
+unsure = 0.15           # and the worst
+wrong = 0.035            # how often a middling bot presses the wrong foot
+
 # Logrolling. docs/rounds/logrolling.md
 [log]
 weight = 32.0           # in players: a light log runs away under many feet

@@ -6,10 +6,10 @@ win = { preset = "bar", energy = -22 }                                   # two n
 go = { preset = "thud", energy = -24, pitch = 0.6, stretch = 1.4 }       # the last beat, and off
 hop = { preset = "whoosh", energy = -40, pitch = 1.5, vary = 1.0 }       # a player jumps
 bump = { preset = "body_hit", energy = -36, vary = 1.0 }                 # two players run into each other
-strike = { preset = "knock", energy = -26, vary = 1.0 }                  # a club or a stick on wood
+strike = { preset = "knock", energy = -31, vary = 1.0 }                  # a club or a stick on wood
 grab = { preset = "drag", energy = -36, pitch = 1.6, stretch = 0.4, vary = 1.0 } # hands take hold
 tumble = { preset = "body_hit", energy = -26, pitch = 0.8, stretch = 1.3 } # a player goes down
-clogs = { preset = "knock", energy = -27, pitch = 0.7, vary = 0.6 }      # a team's planks come down together
+clogs = { preset = "knock", energy = -34, pitch = 0.7, vary = 0.6 }      # a team's planks come down together
 crack = { preset = "crack", energy = -31, vary = 1.0 }                   # something large gives way
 finish = { preset = "hand_bell", energy = -26 }                          # over the line
 choose = { preset = "knock", energy = -36, pitch = 1.6 }                 # the choice moves on the pick screen

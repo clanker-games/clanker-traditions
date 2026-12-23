@@ -6,6 +6,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::canal_poles::CanalPoles;
+use crate::clog_race::ClogRace;
 use crate::haka_pei::HakaPei;
 use crate::logrolling::{self, Logrolling};
 use crate::mamba::Mamba;
@@ -27,7 +28,7 @@ pub struct Card {
     pub buttons: &'static str,
 }
 
-pub const CARDS: [Card; 4] = [
+pub const CARDS: [Card; 5] = [
     Card {
         id: "logrolling",
         title: "LOGROLLING",
@@ -60,6 +61,14 @@ pub const CARDS: [Card; 4] = [
         truth: "IN THE YARD, THE LAST ONE FREE BECOMES THE NEXT MAMBA. HERE TOO.",
         buttons: "ARROWS RUN, {a} DASHES",
     },
+    Card {
+        id: "clog_race",
+        title: "CLOG RACE",
+        from: "BAKIAK, OF INDONESIA, AND BOARD-SHOE RACING, OF THE ZHUANG PEOPLE OF CHINA",
+        how: "FOUR TO A TEAM, ALL IN ONE PAIR OF GIANT CLOGS. STEP TOGETHER ON THE BEAT, OR ALL GO OVER LIKE A PLANK.",
+        truth: "A REAL PAIR FOR FIVE WEIGHS 8 KILOS, AND A RACE IS 50 METERS OUT AND 50 BACK.",
+        buttons: "LEFT, RIGHT, LEFT, AND {a} HOPS",
+    },
 ];
 
 /// The round a card is for, being played.
@@ -70,6 +79,7 @@ pub enum Round {
     HakaPei(Box<HakaPei>),
     CanalPoles(Box<CanalPoles>),
     Mamba(Box<Mamba>),
+    ClogRace(Box<ClogRace>),
 }
 
 impl Round {
@@ -79,7 +89,8 @@ impl Round {
             0 => Round::Logrolling(Box::new(Logrolling::new(seed, tuning))),
             1 => Round::HakaPei(Box::new(HakaPei::new(seed, tuning))),
             2 => Round::CanalPoles(Box::new(CanalPoles::new(seed, tuning))),
-            _ => Round::Mamba(Box::new(Mamba::new(seed, tuning))),
+            3 => Round::Mamba(Box::new(Mamba::new(seed, tuning))),
+            _ => Round::ClogRace(Box::new(ClogRace::new(seed, tuning))),
         }
     }
 
@@ -90,6 +101,7 @@ impl Round {
             Round::HakaPei(round) => &**round,
             Round::CanalPoles(round) => &**round,
             Round::Mamba(round) => &**round,
+            Round::ClogRace(round) => &**round,
         })
     }
 
@@ -99,6 +111,7 @@ impl Round {
             Round::HakaPei(round) => &mut **round,
             Round::CanalPoles(round) => &mut **round,
             Round::Mamba(round) => &mut **round,
+            Round::ClogRace(round) => &mut **round,
         })
     }
 
