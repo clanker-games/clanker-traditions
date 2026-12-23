@@ -78,7 +78,7 @@ def solids():
     cloth = ball(5.7, "#ff9a24", 7, 5).rough(8, 1.1)
     cloth.faces = [face for at, face in enumerate(cloth.faces) if at % 5 != 0]
     out["cloth"] = glows(cloth)
-    for at, color in enumerate(["#ffd84a", "#ff9e2c", "#ff6a1e"]):
-        out[f"flame_{at}"] = glows(lathe([(0, -0.7), (0.8, -0.2), (0.9, 0.3), (0.45, 1.1), (0, 2.1)], 5, color))
+    for at, colors in enumerate([["#fff0b0", "#ffe27a", "#ffc23c", "#ff9e2c"], ["#ffc23c", "#ff9e2c", "#ff8420", "#f2601e"], ["#ff8a26", "#ff6a1e", "#ee4f1c", "#d23c1c"]]):
+        out[f"flame_{at}"] = glows(lathe([(0, -0.7), (0.8, -0.2), (0.9, 0.3), (0.45, 1.1), (0, 2.1)], 5, colors))
     out["stick"] = tube([(0, 0, 0), (9, 0, 0), (16, 0, 0), (19, 1.6, 0), (20.5, 4.6, 0)], [1.0, 1.1, 1.3, 1.6, 1.3], 6, ["#c9925a", "#d8a468", "#d8a468", "#c9925a"])
     return out

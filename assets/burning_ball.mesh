@@ -2103,36 +2103,36 @@ corner c13 -0.36 0.26 1.1
 corner c14 -0.36 -0.26 1.1
 corner c15 0.14 -0.43 1.1
 corner c16 0 0 2.1
-triangle c0 c1 c2 e nudge 21 8 shine
-triangle c0 c3 c1 e nudge 21 8 shine
-triangle c0 c4 c3 e nudge 21 8 shine
-triangle c0 c5 c4 e nudge 21 8 shine
-triangle c0 c2 c5 e nudge 21 8 shine
-triangle c2 c1 c6 e nudge 21 8 shine
-triangle c2 c6 c7 e nudge 21 8 shine
-triangle c1 c3 c8 e nudge 21 8 shine
-triangle c1 c8 c6 e nudge 21 8 shine
-triangle c3 c4 c9 e nudge 21 8 shine
-triangle c3 c9 c8 e nudge 21 8 shine
-triangle c4 c5 c10 e nudge 21 8 shine
-triangle c4 c10 c9 e nudge 21 8 shine
-triangle c5 c2 c7 e nudge 21 8 shine
-triangle c5 c7 c10 e nudge 21 8 shine
-triangle c7 c6 c11 e nudge 21 8 shine
-triangle c7 c11 c12 e nudge 21 8 shine
-triangle c6 c8 c13 e nudge 21 8 shine
-triangle c6 c13 c11 e nudge 21 8 shine
-triangle c8 c9 c14 e nudge 21 8 shine
-triangle c8 c14 c13 e nudge 21 8 shine
-triangle c9 c10 c15 e nudge 21 8 shine
-triangle c9 c15 c14 e nudge 21 8 shine
-triangle c10 c7 c12 e nudge 21 8 shine
-triangle c10 c12 c15 e nudge 21 8 shine
-triangle c12 c11 c16 e nudge 21 8 shine
-triangle c11 c13 c16 e nudge 21 8 shine
-triangle c13 c14 c16 e nudge 21 8 shine
-triangle c14 c15 c16 e nudge 21 8 shine
-triangle c15 c12 c16 e nudge 21 8 shine
+triangle c0 c1 c2 e nudge 23 28 shine
+triangle c0 c3 c1 e nudge 23 28 shine
+triangle c0 c4 c3 e nudge 23 28 shine
+triangle c0 c5 c4 e nudge 23 28 shine
+triangle c0 c2 c5 e nudge 23 28 shine
+triangle c2 c1 c6 e nudge 21 18 shine
+triangle c2 c6 c7 e nudge 21 18 shine
+triangle c1 c3 c8 e nudge 21 18 shine
+triangle c1 c8 c6 e nudge 21 18 shine
+triangle c3 c4 c9 e nudge 21 18 shine
+triangle c3 c9 c8 e nudge 21 18 shine
+triangle c4 c5 c10 e nudge 21 18 shine
+triangle c4 c10 c9 e nudge 21 18 shine
+triangle c5 c2 c7 e nudge 21 18 shine
+triangle c5 c7 c10 e nudge 21 18 shine
+triangle c7 c6 c11 e nudge 15 6 shine
+triangle c7 c11 c12 e nudge 15 6 shine
+triangle c6 c8 c13 e nudge 15 6 shine
+triangle c6 c13 c11 e nudge 15 6 shine
+triangle c8 c9 c14 e nudge 15 6 shine
+triangle c8 c14 c13 e nudge 15 6 shine
+triangle c9 c10 c15 e nudge 15 6 shine
+triangle c9 c15 c14 e nudge 15 6 shine
+triangle c10 c7 c12 e nudge 15 6 shine
+triangle c10 c12 c15 e nudge 15 6 shine
+triangle c12 c11 c16 e nudge 7 3 shine
+triangle c11 c13 c16 e nudge 7 3 shine
+triangle c13 c14 c16 e nudge 7 3 shine
+triangle c14 c15 c16 e nudge 7 3 shine
+triangle c15 c12 c16 e nudge 7 3 shine
 
 solid flame_1
 corner c0 0 0 -0.7
@@ -2152,11 +2152,11 @@ corner c13 -0.36 0.26 1.1
 corner c14 -0.36 -0.26 1.1
 corner c15 0.14 -0.43 1.1
 corner c16 0 0 2.1
-triangle c0 c1 c2 e nudge 7 3 shine
-triangle c0 c3 c1 e nudge 7 3 shine
-triangle c0 c4 c3 e nudge 7 3 shine
-triangle c0 c5 c4 e nudge 7 3 shine
-triangle c0 c2 c5 e nudge 7 3 shine
+triangle c0 c1 c2 e nudge 15 6 shine
+triangle c0 c3 c1 e nudge 15 6 shine
+triangle c0 c4 c3 e nudge 15 6 shine
+triangle c0 c5 c4 e nudge 15 6 shine
+triangle c0 c2 c5 e nudge 15 6 shine
 triangle c2 c1 c6 e nudge 7 3 shine
 triangle c2 c6 c7 e nudge 7 3 shine
 triangle c1 c3 c8 e nudge 7 3 shine
@@ -2167,21 +2167,21 @@ triangle c4 c5 c10 e nudge 7 3 shine
 triangle c4 c10 c9 e nudge 7 3 shine
 triangle c5 c2 c7 e nudge 7 3 shine
 triangle c5 c7 c10 e nudge 7 3 shine
-triangle c7 c6 c11 e nudge 7 3 shine
-triangle c7 c11 c12 e nudge 7 3 shine
-triangle c6 c8 c13 e nudge 7 3 shine
-triangle c6 c13 c11 e nudge 7 3 shine
-triangle c8 c9 c14 e nudge 7 3 shine
-triangle c8 c14 c13 e nudge 7 3 shine
-triangle c9 c10 c15 e nudge 7 3 shine
-triangle c9 c15 c14 e nudge 7 3 shine
-triangle c10 c7 c12 e nudge 7 3 shine
-triangle c10 c12 c15 e nudge 7 3 shine
-triangle c12 c11 c16 e nudge 7 3 shine
-triangle c11 c13 c16 e nudge 7 3 shine
-triangle c13 c14 c16 e nudge 7 3 shine
-triangle c14 c15 c16 e nudge 7 3 shine
-triangle c15 c12 c16 e nudge 7 3 shine
+triangle c7 c6 c11 e nudge 1 0 shine
+triangle c7 c11 c12 e nudge 1 0 shine
+triangle c6 c8 c13 e nudge 1 0 shine
+triangle c6 c13 c11 e nudge 1 0 shine
+triangle c8 c9 c14 e nudge 1 0 shine
+triangle c8 c14 c13 e nudge 1 0 shine
+triangle c9 c10 c15 e nudge 1 0 shine
+triangle c9 c15 c14 e nudge 1 0 shine
+triangle c10 c7 c12 e nudge 1 0 shine
+triangle c10 c12 c15 e nudge 1 0 shine
+triangle c12 c11 c16 e nudge -7 -3 shine
+triangle c11 c13 c16 e nudge -7 -3 shine
+triangle c13 c14 c16 e nudge -7 -3 shine
+triangle c14 c15 c16 e nudge -7 -3 shine
+triangle c15 c12 c16 e nudge -7 -3 shine
 
 solid flame_2
 corner c0 0 0 -0.7
@@ -2201,11 +2201,11 @@ corner c13 -0.36 0.26 1.1
 corner c14 -0.36 -0.26 1.1
 corner c15 0.14 -0.43 1.1
 corner c16 0 0 2.1
-triangle c0 c1 c2 e nudge -6 0 shine
-triangle c0 c3 c1 e nudge -6 0 shine
-triangle c0 c4 c3 e nudge -6 0 shine
-triangle c0 c5 c4 e nudge -6 0 shine
-triangle c0 c2 c5 e nudge -6 0 shine
+triangle c0 c1 c2 e nudge 2 1 shine
+triangle c0 c3 c1 e nudge 2 1 shine
+triangle c0 c4 c3 e nudge 2 1 shine
+triangle c0 c5 c4 e nudge 2 1 shine
+triangle c0 c2 c5 e nudge 2 1 shine
 triangle c2 c1 c6 e nudge -6 0 shine
 triangle c2 c6 c7 e nudge -6 0 shine
 triangle c1 c3 c8 e nudge -6 0 shine
@@ -2216,21 +2216,21 @@ triangle c4 c5 c10 e nudge -6 0 shine
 triangle c4 c10 c9 e nudge -6 0 shine
 triangle c5 c2 c7 e nudge -6 0 shine
 triangle c5 c7 c10 e nudge -6 0 shine
-triangle c7 c6 c11 e nudge -6 0 shine
-triangle c7 c11 c12 e nudge -6 0 shine
-triangle c6 c8 c13 e nudge -6 0 shine
-triangle c6 c13 c11 e nudge -6 0 shine
-triangle c8 c9 c14 e nudge -6 0 shine
-triangle c8 c14 c13 e nudge -6 0 shine
-triangle c9 c10 c15 e nudge -6 0 shine
-triangle c9 c15 c14 e nudge -6 0 shine
-triangle c10 c7 c12 e nudge -6 0 shine
-triangle c10 c12 c15 e nudge -6 0 shine
-triangle c12 c11 c16 e nudge -6 0 shine
-triangle c11 c13 c16 e nudge -6 0 shine
-triangle c13 c14 c16 e nudge -6 0 shine
-triangle c14 c15 c16 e nudge -6 0 shine
-triangle c15 c12 c16 e nudge -6 0 shine
+triangle c7 c6 c11 e nudge -11 -4 shine
+triangle c7 c11 c12 e nudge -11 -4 shine
+triangle c6 c8 c13 e nudge -11 -4 shine
+triangle c6 c13 c11 e nudge -11 -4 shine
+triangle c8 c9 c14 e nudge -11 -4 shine
+triangle c8 c14 c13 e nudge -11 -4 shine
+triangle c9 c10 c15 e nudge -11 -4 shine
+triangle c9 c15 c14 e nudge -11 -4 shine
+triangle c10 c7 c12 e nudge -11 -4 shine
+triangle c10 c12 c15 e nudge -11 -4 shine
+triangle c12 c11 c16 b nudge 10 -8 shine
+triangle c11 c13 c16 b nudge 10 -8 shine
+triangle c13 c14 c16 b nudge 10 -8 shine
+triangle c14 c15 c16 b nudge 10 -8 shine
+triangle c15 c12 c16 b nudge 10 -8 shine
 
 solid stick
 corner c0 0 -1 0
