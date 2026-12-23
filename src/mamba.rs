@@ -431,7 +431,7 @@ impl Play for Mamba {
             } else {
                 "FLEE THE GREEN HEAD, INSIDE THE LINES"
             },
-            keys: if mine { "{a} LUNGE" } else { "{a} DASH" },
+            keys: if mine { "{a}: LUNGE" } else { "{a}: DASH" },
             line: Some(line),
             won: match self.party.winners[..] {
                 [seat] if seat == head && seat == 0 => Some("YOU CAUGHT THEM ALL!".to_string()),

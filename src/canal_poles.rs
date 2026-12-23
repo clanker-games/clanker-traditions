@@ -572,7 +572,7 @@ impl Play for CanalPoles {
             how: "LEAP WHEN THE NEXT POLE TURNS BRIGHT",
             keys: match me.going {
                 Going::Swimming { .. } => "SWIM TO A POLE THAT STILL STANDS",
-                _ => "LEAN TO AIM   {a} LEAP",
+                _ => "LEAN TO AIM   {a}: LEAP",
             },
             line: Some(hud::ordinal(place)),
             won: None,

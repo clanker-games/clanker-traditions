@@ -107,9 +107,9 @@ pub fn draw(round: &dyn Play, tuning: &Tuning, camera: Camera3, words: &Words, d
 /// goes on without you.
 pub fn offer(over: bool, playing: bool, is_in: bool) -> Option<&'static str> {
     if over {
-        Some("{a} NEXT GO")
+        Some("NEXT GO ({a})")
     } else if playing && !is_in {
-        Some("{a} START AGAIN")
+        Some("START AGAIN ({a})")
     } else {
         None
     }
@@ -188,7 +188,7 @@ pub fn foot(how: &str, keys: &str, new_here: bool, d: &mut DrawList) {
 
 /// The two buttons, for a finger, the mouse, or the keys they name.
 pub fn offers(again: &str, d: &mut DrawList) {
-    button(d, ROUNDS, "{start} ALL ROUNDS", false, 0);
+    button(d, ROUNDS, "ROUNDS ({start})", false, 0);
     button(d, AGAIN, again, true, 1);
 }
 

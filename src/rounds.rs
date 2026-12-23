@@ -46,7 +46,7 @@ pub const CARDS: [Card; 8] = [
         from: "HAKA PEI, OF THE RAPA NUI PEOPLE OF EASTER ISLAND",
         how: "NO BRAKES, DOWN A VOLCANO. SHAKE TOO MUCH AND YOU ARE OFF. THE FARTHEST WINS.",
         truth: "THE REAL RUN IS ABOUT 300 METERS, AND IS OVER IN SOME TEN SECONDS.",
-        buttons: "LEFT AND RIGHT LEAN, {a} HOPS",
+        buttons: "LEFT AND RIGHT LEAN, {a}: HOP",
     },
     Card {
         id: "canal_poles",
@@ -54,7 +54,7 @@ pub const CARDS: [Card; 8] = [
         from: "FIERLJEPPEN, OF FRIESLAND IN THE NETHERLANDS",
         how: "YOUR WEIGHT TIPS THE POLE YOU ARE ON. CLIMB, AND LEAP TO THE NEXT. FIRST ACROSS WINS.",
         truth: "REAL POLES ARE 8 TO 13 METERS TALL, WITH A FLAT PLATE ON THE FOOT SO THEY DO NOT SINK IN THE MUD.",
-        buttons: "LEAN TO AIM, {a} LEAPS",
+        buttons: "LEAN TO AIM, {a}: LEAP",
     },
     Card {
         id: "mamba",
@@ -62,7 +62,7 @@ pub const CARDS: [Card; 8] = [
         from: "A PLAYGROUND GAME OF SOUTH AFRICA",
         how: "WHOEVER THE SNAKE CATCHES JOINS ITS TAIL. THE LAST ONE FREE WINS.",
         truth: "IN THE YARD, THE LAST ONE FREE BECOMES THE NEXT MAMBA. HERE TOO.",
-        buttons: "RUN, AND {a} DASHES",
+        buttons: "RUN, {a}: DASH",
     },
     Card {
         id: "clog_race",
@@ -70,7 +70,7 @@ pub const CARDS: [Card; 8] = [
         from: "BAKIAK, OF INDONESIA, AND BOARD-SHOE RACING, OF THE ZHUANG PEOPLE OF CHINA",
         how: "FOUR TO A PAIR OF GIANT CLOGS. STEP TOGETHER ON THE BEAT, OR ALL GO OVER.",
         truth: "A REAL PAIR FOR FIVE WEIGHS 8 KILOS, AND A RACE IS 50 METERS OUT AND 50 BACK.",
-        buttons: "LEFT, RIGHT, LEFT, AND {a} HOPS",
+        buttons: "STEP LEFT, RIGHT, LEFT. {a}: HOP",
     },
     Card {
         id: "bo_taoshi",
@@ -78,7 +78,7 @@ pub const CARDS: [Card; 8] = [
         from: "BO-TAOSHI, 'BRING DOWN THE POLE', OF JAPAN",
         how: "JUMP ONTO THEIR POLE AND HANG ON UNTIL IT GOES OVER. KEEP YOURS UP.",
         truth: "AT THE NATIONAL DEFENSE ACADEMY A TEAM IS 150 STRONG, AND THE ONE WHO SITS ON TOP AND KICKS IS CALLED THE NINJA.",
-        buttons: "{a} JUMPS AND GRABS, {b} SHOVES",
+        buttons: "{a}: JUMP AND GRAB ON, {b}: SHOVE",
     },
     Card {
         id: "burning_ball",
@@ -86,7 +86,7 @@ pub const CARDS: [Card; 8] = [
         from: "UARHUKUA CH'ANAKUA, OF THE PUREPECHA PEOPLE OF MICHOACAN, MEXICO",
         how: "NIGHT, STICKS, AND A BALL OF FIRE THAT BURNS THE FLOOR AWAY. ONE GOAL WINS.",
         truth: "A MATCH OPENS WITH TWO PLAYERS TAPPING THEIR STICKS TOGETHER THREE TIMES. IT IS PLAYED BY DAY TOO, WITH NO FIRE.",
-        buttons: "{a} STRIKES THE BALL",
+        buttons: "{a}: STRIKE THE BALL",
     },
     Card {
         id: "barrel",
@@ -94,7 +94,7 @@ pub const CARDS: [Card; 8] = [
         from: "FASTELAVN, THE CARNIVAL OF DENMARK",
         how: "EIGHT ON ONE BARREL, WITH CLUBS. BREAK THE PLANKS UNDER THE OTHERS. THE LAST ONE ON IT WINS.",
         truth: "IN DENMARK THE BARREL IS FULL OF SWEETS. WHO KNOCKS OUT THE BOTTOM IS QUEEN OF CATS, AND WHO BRINGS DOWN THE LAST OF IT IS KING.",
-        buttons: "{a} SWINGS, {b} HOPS",
+        buttons: "{a}: SWING, {b}: HOP",
     },
 ];
 

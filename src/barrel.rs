@@ -449,7 +449,7 @@ impl Play for Barrel {
         let words = Words {
             go: "SMASH!",
             how: "BREAK THE PLANKS UNDER THE OTHERS",
-            keys: "{a} SWING   {b} HOP",
+            keys: "{a}: SWING   {b}: HOP",
             line: Some(format!("{on} ON THE BARREL")),
             won: Some(match self.party.winners[..] {
                 [0] => "YOU RULE THE CATS!".to_string(),

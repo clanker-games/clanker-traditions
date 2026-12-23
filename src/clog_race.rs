@@ -409,7 +409,7 @@ impl Play for ClogRace {
         let words = Words {
             go: "LEFT!",
             how: "STEP WITH YOUR TEAM, ON THE BEAT",
-            keys: "LEFT, RIGHT, LEFT   {a} HOP THE BARS",
+            keys: "LEFT, RIGHT, LEFT   {a}: HOP THE BARS",
             line: Some(format!("{line}   {left} M TO GO")),
             won: Some(match self.party.winners.contains(&0) {
                 true => "YOUR TEAM WINS!".to_string(),

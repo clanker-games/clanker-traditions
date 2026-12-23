@@ -140,7 +140,7 @@ impl Menu {
             }
             y += 6.0;
         }
-        button(d, PLAY, "{a} PLAY", true, 2);
+        button(d, PLAY, "PLAY ({a})", true, 2);
     }
 }
 

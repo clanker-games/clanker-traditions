@@ -574,7 +574,7 @@ impl Play for HakaPei {
         let words = Words {
             go: "GO!",
             how: "HOP THE GULLIES. DARK GRASS IS FAST",
-            keys: "LEFT AND RIGHT LEAN   {a} HOP",
+            keys: "LEFT AND RIGHT LEAN   {a}: HOP",
             line: Some(format!(
                 "{} M   {}",
                 (me.down / 16.0) as u32,

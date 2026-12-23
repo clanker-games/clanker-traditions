@@ -540,7 +540,7 @@ impl Play for BurningBall {
         let words = Words {
             go: "PLAY!",
             how: "KNOCK THE BALL OF FIRE INTO THEIR GOAL",
-            keys: "{a} STRIKE THE WAY YOU FACE",
+            keys: "{a}: STRIKE THE WAY YOU FACE",
             line: Some(match self.shut(tuning) {
                 left if left > 0.0 => format!("THE GOALS OPEN IN {left:.0}"),
                 _ => format!("SCORE ON THE RIGHT   {share}% FLOOR"),

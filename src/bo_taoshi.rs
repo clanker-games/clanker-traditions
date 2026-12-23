@@ -586,9 +586,9 @@ impl Play for BoTaoshi {
         let degrees = |id: usize| (self.poles[id].tip.length() * 57.3).min(60.0) as u32;
         let me = &self.fighters[0];
         let keys = match me.on {
-            Some(1) => "PULL IT OVER   {b} KICK   {a} LET GO",
-            Some(_) => "LEAN IT BACK   {b} KICK   {a} LET GO",
-            None => "{a} JUMP AND GRAB   {b} SHOVE",
+            Some(1) => "PULL IT OVER   {b}: KICK   {a}: LET GO",
+            Some(_) => "LEAN IT BACK   {b}: KICK   {a}: LET GO",
+            None => "{a}: JUMP AND GRAB   {b}: SHOVE",
         };
         let words = Words {
             go: "GO!",
