@@ -527,10 +527,11 @@ impl Play for BurningBall {
         let share = whole * 100 / self.floor.len();
         let words = Words {
             go: "PLAY!",
-            hint: "{a} STRIKES THE BALL THE WAY YOU FACE   ONE GOAL WINS IT".to_string(),
+            how: "KNOCK THE BALL OF FIRE INTO THEIR GOAL",
+            keys: "{a} STRIKE THE WAY YOU FACE",
             line: Some(match self.shut(tuning) {
                 left if left > 0.0 => format!("THE GOALS OPEN IN {left:.0}"),
-                _ => format!("YOU PLAY TO THE RIGHT   {share}% OF THE FLOOR LEFT"),
+                _ => format!("SCORE ON THE RIGHT   {share}% FLOOR"),
             }),
             won: Some(match self.party.winners.first() {
                 Some(0) => "YOUR TEAM SCORES!".to_string(),

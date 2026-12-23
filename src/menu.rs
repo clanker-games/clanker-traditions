@@ -1,19 +1,27 @@
 //! The pick screen: the rounds in a list, and a card for the one chosen, with
-//! the game it comes from.
+//! the game it comes from. Up and down choose and `a` plays, or a finger or the
+//! mouse does both.
 
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::SEATS;
 use crate::figure::{Arms, Figure};
-use crate::hud::{centered, written};
-use crate::look::{INK, PANEL};
+use crate::hud::{button, centered, written};
+use crate::look::{CARD, GOLD, INK};
 use crate::party::Keys;
 use crate::rounds::CARDS;
-use crate::{CANVAS_SIZE, SEATS};
 
-const GOLD: Color = Color::hex(0xf2c230);
 const QUIET: Color = Color::hex(0xb9c4dc);
-const CARD: Color = Color::rgba(24, 34, 56, 215);
+
+/// The list, with a row a thumb finds for each round, and the card beside it.
+const LIST: Rect = Rect::new(12.0, 40.0, 220.0, 304.0);
+const PAPER: Rect = Rect::new(240.0, 40.0, 388.0, 304.0);
+pub const PLAY: Rect = Rect::new(252.0, 292.0, 364.0, 44.0);
+/// How many letters fit a line of the card: of twice the font's size, and of
+/// the font's own.
+pub const LARGE: usize = 22;
+pub const SMALL: usize = 45;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Menu {
@@ -21,6 +29,28 @@ pub struct Menu {
     pub tick: u32,
     /// The arrows held, and for how long, so that a held one goes on.
     pub held: u32,
+}
+
+/// What a finger or the mouse is on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tap {
+    Row(usize),
+    Play,
+}
+
+/// The row of the card `at` in the list.
+pub fn row(at: usize) -> Rect {
+    let high = LIST.h / CARDS.len() as f32;
+    Rect::new(LIST.x, LIST.y + at as f32 * high, LIST.w, high)
+}
+
+pub fn tapped(at: Vec2) -> Option<Tap> {
+    if PLAY.contains(at) {
+        return Some(Tap::Play);
+    }
+    (0..CARDS.len())
+        .find(|&card| row(card).contains(at))
+        .map(Tap::Row)
 }
 
 impl Menu {
@@ -70,49 +100,48 @@ impl Menu {
         }
         d.end_scene();
 
-        centered(d, 14.0, "CLANKER TRADITIONS", 3, INK, ("title", 0));
-        let row = 22.0;
-        d.rect(
-            Rect::new(20.0, 50.0, 196.0, row * CARDS.len() as f32 + 12.0),
-            CARD,
-        )
-        .tag("list", 0);
+        centered(d, 9.0, "CLANKER TRADITIONS", 3, INK, ("title", 0));
+        d.rect(LIST, CARD).tag("list", 0);
         for (at, card) in CARDS.iter().enumerate() {
-            let y = 56.0 + at as f32 * row;
+            let row = row(at);
             let color = if at == self.chosen {
-                d.rect(Rect::new(24.0, y, 188.0, row - 2.0), GOLD.with_alpha(50))
-                    .tag("chosen", 0);
-                d.rect(Rect::new(24.0, y, 4.0, row - 2.0), GOLD)
+                d.rect(row, GOLD.with_alpha(60)).tag("chosen", 0);
+                d.rect(Rect::new(row.x, row.y, 5.0, row.h), GOLD)
                     .tag("chosen", 0);
                 INK
             } else {
                 QUIET
             };
-            d.text(vec2(38.0, y + 6.0), card.title, color)
+            if at > 0 {
+                d.rect(
+                    Rect::new(row.x + 8.0, row.y, row.w - 16.0, 1.0),
+                    INK.with_alpha(28),
+                )
+                .tag("list", 1);
+            }
+            d.text_scaled(vec2(row.x + 14.0, row.y + 12.0), card.title, 2, color)
                 .tag("round", at as u32);
         }
         let card = &CARDS[self.chosen];
-        d.rect(Rect::new(228.0, 50.0, 392.0, 188.0), CARD)
-            .tag("card", 0);
-        written(d, vec2(240.0, 60.0), card.title, 2, GOLD, ("card", 1));
-        let mut y = 84.0;
-        for (text, color) in [
-            (card.from, QUIET),
-            (card.how, INK),
-            (card.truth, QUIET),
-            (card.buttons, GOLD),
+        d.rect(PAPER, CARD).tag("card", 0);
+        let left = PAPER.x + 12.0;
+        written(d, vec2(left, 50.0), card.title, 3, GOLD, ("card", 1));
+        let mut y = 80.0;
+        for (text, scale, color) in [
+            (card.from, 1, QUIET),
+            (card.how, 2, INK),
+            (card.buttons, 2, GOLD),
+            (card.truth, 1, QUIET),
         ] {
-            for line in wrapped(text, 46) {
-                d.text(vec2(240.0, y), line, color).tag("card", 2);
-                y += 11.0;
+            let wide = if scale == 1 { SMALL } else { LARGE };
+            for line in wrapped(text, wide) {
+                d.text_scaled(vec2(left, y), line, scale, color)
+                    .tag("card", 2);
+                y += if scale == 1 { 11.0 } else { 18.0 };
             }
-            y += 8.0;
+            y += 6.0;
         }
-        let (wide, high) = (CANVAS_SIZE.0 as f32, CANVAS_SIZE.1 as f32);
-        d.rect(Rect::new(0.0, high - 20.0, wide, 20.0), PANEL)
-            .tag("hud", 1);
-        let hint = "UP AND DOWN CHOOSE   {a} PLAYS";
-        centered(d, high - 14.0, hint, 1, INK, ("hint", 0));
+        button(d, PLAY, "{a} PLAY", true, 2);
     }
 }
 

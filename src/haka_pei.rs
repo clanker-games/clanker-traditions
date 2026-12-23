@@ -532,23 +532,30 @@ impl Play for HakaPei {
                 && let Some(at) = camera.project(world(-HALF - 12.0, down, 4.0), CANVAS_SIZE)
             {
                 let text = format!("{} M", (down / 16.0) as u32);
-                hud::written(d, vec2(at.x - 30.0, at.y - 8.0), &text, 1, INK, ("mark", 0));
+                hud::written(
+                    d,
+                    vec2(at.x - 72.0, at.y - 16.0),
+                    &text,
+                    2,
+                    INK,
+                    ("mark", 0),
+                );
             }
         }
         let me = &self.sleds[0];
         // How near you are to coming off.
-        if me.riding == Riding::On && self.party.phase != Phase::Ready {
-            let (x, y) = (CANVAS_SIZE.0 as f32 / 2.0 - 50.0, 322.0);
-            d.rect(Rect::new(x - 1.0, y - 1.0, 102.0, 8.0), INK_DARK)
+        if me.riding == Riding::On && self.party.playing() {
+            let (x, y) = (CANVAS_SIZE.0 as f32 / 2.0 - 60.0, 290.0);
+            d.rect(Rect::new(x - 2.0, y - 2.0, 204.0, 18.0), INK_DARK)
                 .tag("shake", 0);
             let color = if me.shake > 0.6 {
                 Color::hex(0xe2483d)
             } else {
                 Color::hex(0xf2c230)
             };
-            d.rect(Rect::new(x, y, 100.0 * me.shake.min(1.0), 6.0), color)
+            d.rect(Rect::new(x, y, 200.0 * me.shake.min(1.0), 14.0), color)
                 .tag("shake", 1);
-            hud::written(d, vec2(x - 44.0, y - 1.0), "SHAKE", 1, INK, ("shake", 2));
+            hud::written(d, vec2(x - 90.0, y), "SHAKE", 2, INK, ("shake", 2));
         }
         let place = 1
             + (self.sleds.iter())
@@ -556,7 +563,8 @@ impl Play for HakaPei {
                 .count() as u32;
         let words = Words {
             go: "GO!",
-            hint: "LEFT AND RIGHT LEAN   {a} HOPS THE GULLIES   DARK GRASS IS FAST".to_string(),
+            how: "HOP THE GULLIES. DARK GRASS IS FAST",
+            keys: "LEFT AND RIGHT LEAN   {a} HOP",
             line: Some(format!(
                 "{} M   {}",
                 (me.down / 16.0) as u32,

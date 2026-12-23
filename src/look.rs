@@ -4,10 +4,11 @@
 
 use engine::prelude::*;
 
+use crate::hud;
 use crate::logrolling::{
     HEIGHT, LOG, LOG_LENGTH, LOG_RADIUS, Logrolling, Phase, Roller, Standing, WATER, roller_id,
 };
-use crate::{CANVAS_SIZE, SEATS, Tuning, steps};
+use crate::{SEATS, Tuning, steps};
 
 /// Each seat's shirt and hat, and its name.
 pub const COLORS: [(Color, &str); SEATS] = [
@@ -39,6 +40,8 @@ const SHORE: Color = Color::hex(0xa9aeb9);
 pub const INK: Color = Color::hex(0xfff8e8);
 pub const INK_DARK: Color = Color::hex(0x1b2438);
 pub const PANEL: Color = Color::rgba(24, 34, 56, 170);
+pub const CARD: Color = Color::rgba(24, 34, 56, 215);
+pub const GOLD: Color = Color::hex(0xf2c230);
 
 /// Where the far bank begins, and how far the river goes to each side.
 const BANK_Y: f32 = -250.0;
@@ -303,96 +306,30 @@ pub fn banner(round: &Logrolling, tuning: &Tuning) -> Option<String> {
     }
 }
 
-/// The line at the bottom: what the buttons do now.
-pub fn hint(round: &Logrolling) -> &'static str {
-    match (round.phase, round.rollers[0].is_dry()) {
-        (Phase::Over, _) => "{a} NEXT FALL   {start} OTHER ROUNDS",
-        (Phase::Rolling, false) => "{a} START AGAIN   {start} OTHER ROUNDS",
-        _ => "RUN AGAINST THE ROLL WITH UP AND DOWN, LEFT AND RIGHT WALK ALONG IT",
-    }
-}
-
-fn centered(
-    d: &mut DrawList,
-    y: f32,
-    text: &str,
-    scale: u32,
-    color: Color,
-    tag: (&'static str, u32),
-) {
-    let wide = (buttons::shown_len(text) as u32 * 8 * scale) as f32;
-    let x = ((CANVAS_SIZE.0 as f32 - wide) / 2.0).round();
-    let drop = scale as f32;
-    d.text_scaled(vec2(x + drop, y + drop), text, scale, INK_DARK)
-        .tag(tag.0, tag.1);
-    d.text_scaled(vec2(x, y), text, scale, color)
-        .tag(tag.0, tag.1);
-}
-
 fn draw_hud(round: &Logrolling, tuning: &Tuning, camera: Camera3, d: &mut DrawList) {
-    let (wide, high) = (CANVAS_SIZE.0 as f32, CANVAS_SIZE.1 as f32);
-    // Everyone's color along the top: dimmed once they are in, with a mark for
-    // each fall they have won.
-    let each = 40.0;
-    let left = (wide - each * SEATS as f32) / 2.0;
-    d.rect(
-        Rect::new(left - 6.0, 6.0, each * SEATS as f32 + 8.0, 24.0),
-        PANEL,
-    )
-    .tag("hud", 0);
-    for (seat, roller) in round.rollers.iter().enumerate() {
-        let x = left + seat as f32 * each;
-        let (color, _) = COLORS[seat];
-        let shown = if roller.is_dry() {
-            color
-        } else {
-            Color::rgba(color.r, color.g, color.b, 70)
-        };
-        d.rect(Rect::new(x, 10.0, 16.0, 16.0), shown)
-            .tag("seat", seat as u32);
-        if seat == 0 {
-            d.rect_outline(Rect::new(x - 2.0, 8.0, 20.0, 20.0), INK)
-                .tag("seat", 0);
-        }
-        d.text(
-            vec2(x + 20.0, 14.0),
-            round.wins[seat].min(99).to_string(),
-            INK,
-        )
-        .tag("wins", seat as u32);
-    }
+    let dry: Vec<bool> = round.rollers.iter().map(Roller::is_dry).collect();
+    hud::colors(&round.wins, &dry, d);
     if let Some(text) = banner(round, tuning) {
-        let scale = if text.len() > 16 { 2 } else { 4 };
-        centered(d, 62.0, &text, scale, INK, ("banner", 0));
+        hud::banner(d, &text);
     }
-    // Who you are, until the log is well under way.
     let new_here = round.phase == Phase::Ready
-        || round.phase == Phase::Rolling && round.phase_tick < steps(2.0);
-    if new_here && let Some(body) = round.physics.body(roller_id(0)) {
-        let above = body.pos + vec3(0.0, 0.0, HEIGHT * 0.5 + 12.0);
-        if let Some(at) = camera.project(above, CANVAS_SIZE) {
-            let at = vec2((at.x - 12.0).round(), (at.y - 8.0).round());
-            d.text(at + vec2(1.0, 1.0), "YOU", INK_DARK).tag("you", 0);
-            d.text(at, "YOU", INK).tag("you", 0);
-        }
+        || round.phase == Phase::Rolling && round.phase_tick < steps(3.0);
+    if let Some(body) = round.physics.body(roller_id(0)).filter(|_| new_here) {
+        hud::you(camera, body.pos + vec3(0.0, 0.0, HEIGHT * 0.5 + 8.0), d);
     }
     if let Some(place) = round.rollers[0].place()
         && round.phase == Phase::Rolling
     {
-        let text = format!("YOU'RE IN, {} OF {SEATS}", ordinal(place));
-        centered(d, 62.0, &text, 2, INK, ("place", 0));
+        let text = format!("YOU'RE IN, {} OF {SEATS}", hud::ordinal(place));
+        hud::said(d, 61.0, &text, ("place", 0));
     }
-    d.rect(Rect::new(0.0, high - 20.0, wide, 20.0), PANEL)
-        .tag("hud", 1);
-    centered(d, high - 14.0, hint(round), 1, INK, ("hint", 0));
-}
-
-fn ordinal(place: u32) -> String {
-    let end = match place {
-        1 => "ST",
-        2 => "ND",
-        3 => "RD",
-        _ => "TH",
-    };
-    format!("{place}{end}")
+    match round.offer() {
+        Some(again) => hud::offers(again, d),
+        None => hud::foot(
+            "RUN AGAINST THE ROLL, OR YOU FALL IN",
+            "UP AND DOWN RUN   LEFT AND RIGHT WALK",
+            new_here,
+            d,
+        ),
+    }
 }

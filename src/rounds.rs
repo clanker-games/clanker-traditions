@@ -14,7 +14,7 @@ use crate::haka_pei::HakaPei;
 use crate::logrolling::{self, Logrolling};
 use crate::mamba::Mamba;
 use crate::party::{self, Play};
-use crate::{Event, Tuning, look};
+use crate::{Event, Tuning, look, steps};
 
 /// What the pick screen says of a round.
 #[derive(Debug, PartialEq)]
@@ -36,15 +36,15 @@ pub const CARDS: [Card; 8] = [
         id: "logrolling",
         title: "LOGROLLING",
         from: "THE LOG DRIVES OF THE UNITED STATES AND CANADA",
-        how: "EIGHT ON ONE LOG, AND THE RIVER TURNS IT. THE LAST ONE DRY WINS.",
+        how: "THE RIVER TURNS THE LOG. STAY ON. THE LAST ONE DRY WINS.",
         truth: "RIVER CREWS WALKED FLOATING TIMBER FOR WORK IN THE 1800S, THEN BEGAN TO RACE EACH OTHER ON IT.",
-        buttons: "ARROWS RUN ON THE LOG",
+        buttons: "UP AND DOWN RUN",
     },
     Card {
         id: "haka_pei",
         title: "HAKA PEI",
         from: "HAKA PEI, OF THE RAPA NUI PEOPLE OF EASTER ISLAND",
-        how: "DOWN A VOLCANO ON TWO BANANA TRUNKS, WITH NO BRAKES. SHAKE TOO MUCH AND YOU ARE OFF. THE FARTHEST WINS.",
+        how: "NO BRAKES, DOWN A VOLCANO. SHAKE TOO MUCH AND YOU ARE OFF. THE FARTHEST WINS.",
         truth: "THE REAL RUN IS ABOUT 300 METERS, AND IS OVER IN SOME TEN SECONDS.",
         buttons: "LEFT AND RIGHT LEAN, {a} HOPS",
     },
@@ -52,23 +52,23 @@ pub const CARDS: [Card; 8] = [
         id: "canal_poles",
         title: "CANAL POLES",
         from: "FIERLJEPPEN, OF FRIESLAND IN THE NETHERLANDS",
-        how: "A RACE OVER A CANAL FULL OF POLES. YOUR WEIGHT TIPS THE ONE YOU ARE ON: CLIMB, AND LEAP TO THE NEXT BEFORE IT DROPS YOU IN.",
+        how: "YOUR WEIGHT TIPS THE POLE YOU ARE ON. CLIMB, AND LEAP TO THE NEXT. FIRST ACROSS WINS.",
         truth: "REAL POLES ARE 8 TO 13 METERS TALL, WITH A FLAT PLATE ON THE FOOT SO THEY DO NOT SINK IN THE MUD.",
-        buttons: "ARROWS LEAN AND AIM, {a} LEAPS",
+        buttons: "LEAN TO AIM, {a} LEAPS",
     },
     Card {
         id: "mamba",
         title: "MAMBA",
         from: "A PLAYGROUND GAME OF SOUTH AFRICA",
-        how: "ONE IS THE SNAKE. WHOEVER IT CATCHES HOLDS ON BEHIND, AND NOBODY MAY PASS THROUGH THE BODY. THE LAST ONE FREE WINS IF THEY STAY SO.",
+        how: "WHOEVER THE SNAKE CATCHES JOINS ITS TAIL. THE LAST ONE FREE WINS.",
         truth: "IN THE YARD, THE LAST ONE FREE BECOMES THE NEXT MAMBA. HERE TOO.",
-        buttons: "ARROWS RUN, {a} DASHES",
+        buttons: "RUN, AND {a} DASHES",
     },
     Card {
         id: "clog_race",
         title: "CLOG RACE",
         from: "BAKIAK, OF INDONESIA, AND BOARD-SHOE RACING, OF THE ZHUANG PEOPLE OF CHINA",
-        how: "FOUR TO A TEAM, ALL IN ONE PAIR OF GIANT CLOGS. STEP TOGETHER ON THE BEAT, OR ALL GO OVER LIKE A PLANK.",
+        how: "FOUR TO A PAIR OF GIANT CLOGS. STEP TOGETHER ON THE BEAT, OR ALL GO OVER.",
         truth: "A REAL PAIR FOR FIVE WEIGHS 8 KILOS, AND A RACE IS 50 METERS OUT AND 50 BACK.",
         buttons: "LEFT, RIGHT, LEFT, AND {a} HOPS",
     },
@@ -76,25 +76,25 @@ pub const CARDS: [Card; 8] = [
         id: "bo_taoshi",
         title: "BO-TAOSHI",
         from: "BO-TAOSHI, 'BRING DOWN THE POLE', OF JAPAN",
-        how: "TWO TEAMS, TWO POLES. JUMP ONTO THEIRS AND HANG ON IT UNTIL IT GOES OVER. KEEP YOURS UP. SHOVES AND KICKS ARE FAIR.",
+        how: "JUMP ONTO THEIR POLE AND HANG ON UNTIL IT GOES OVER. KEEP YOURS UP.",
         truth: "AT THE NATIONAL DEFENSE ACADEMY A TEAM IS 150 STRONG, AND THE ONE WHO SITS ON TOP AND KICKS IS CALLED THE NINJA.",
-        buttons: "{a} JUMPS AND GRABS, {b} SHOVES AND KICKS",
+        buttons: "{a} JUMPS AND GRABS, {b} SHOVES",
     },
     Card {
         id: "burning_ball",
         title: "BURNING BALL",
         from: "UARHUKUA CH'ANAKUA, OF THE PUREPECHA PEOPLE OF MICHOACAN, MEXICO",
-        how: "TWO TEAMS WITH STICKS, AT NIGHT, AND THE ONLY LIGHT IS THE BALL. WHERE IT LIES IT BURNS THE FLOOR AWAY. ONE GOAL WINS.",
+        how: "NIGHT, STICKS, AND A BALL OF FIRE THAT BURNS THE FLOOR AWAY. ONE GOAL WINS.",
         truth: "A MATCH OPENS WITH TWO PLAYERS TAPPING THEIR STICKS TOGETHER THREE TIMES. IT IS PLAYED BY DAY TOO, WITH NO FIRE.",
-        buttons: "ARROWS RUN, {a} STRIKES",
+        buttons: "{a} STRIKES THE BALL",
     },
     Card {
         id: "barrel",
         title: "THE BARREL",
         from: "FASTELAVN, THE CARNIVAL OF DENMARK",
-        how: "EIGHT ON THE LID OF ONE HANGING BARREL, WITH A CLUB EACH. KNOCK OUT THE PLANKS UNDER THE OTHERS. THE LAST ONE ON IT WINS.",
+        how: "EIGHT ON ONE BARREL, WITH CLUBS. BREAK THE PLANKS UNDER THE OTHERS. THE LAST ONE ON IT WINS.",
         truth: "IN DENMARK THE BARREL IS FULL OF SWEETS. WHO KNOCKS OUT THE BOTTOM IS QUEEN OF CATS, AND WHO BRINGS DOWN THE LAST OF IT IS KING.",
-        buttons: "{a} SWINGS THE CLUB, {b} HOPS",
+        buttons: "{a} SWINGS, {b} HOPS",
     },
 ];
 
@@ -198,6 +198,28 @@ impl Round {
             Round::Logrolling(round) => round.rollers[seat].is_dry(),
             _ => self.play().is_some_and(|round| round.is_in(seat)),
         }
+    }
+
+    /// What is offered beside the other rounds, as a button with its key: a
+    /// next go, once this one is over or goes on without you.
+    pub fn offer(&self) -> Option<&'static str> {
+        match self {
+            Round::Logrolling(round) => round.offer(),
+            _ => self.play().and_then(|round| {
+                let party = round.party();
+                let over = party.phase == party::Phase::Over;
+                crate::hud::offer(over, party.playing(), round.is_in(0))
+            }),
+        }
+    }
+
+    /// Whether a go that ended did so long enough ago for a press to be meant.
+    pub fn settled(&self) -> bool {
+        let since = match self {
+            Round::Logrolling(round) => round.phase_tick,
+            _ => self.play().map_or(0, |round| round.party().phase_tick),
+        };
+        !self.over() || since > steps(0.5)
     }
 
     pub fn over(&self) -> bool {

@@ -23,5 +23,9 @@ v0.3, dated today, and commits nothing. -->
 ## Interface
 
 - A pick screen opens the game: every round, the real game behind it, and the buttons. Start goes back to it from any round.
+- It plays on a phone held sideways: a d-pad for the left thumb, and the whole right half of the picture is the main move. In the clog race each half is a foot.
+- Larger words everywhere, and a round says what to do only as it begins.
+- The mouse picks rounds and starts the next go, as a finger does.
+- Mashing a button as you go out no longer skips to the next go before you have seen it.
 
 ## Fixes

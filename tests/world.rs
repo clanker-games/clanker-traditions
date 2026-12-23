@@ -130,11 +130,12 @@ fn the_pick_screen_starts_every_round() {
 #[test]
 fn the_words_fit() {
     for card in &CARDS {
-        let lines: usize = [card.from, card.how, card.truth, card.buttons]
-            .iter()
-            .map(|text| traditions::menu::wrapped(text, 46).len())
-            .sum();
-        assert!(lines <= 13, "{}: {lines} lines", card.id);
+        let lines = |text, wide| traditions::menu::wrapped(text, wide).len();
+        let (small, large) = (traditions::menu::SMALL, traditions::menu::LARGE);
+        let small = lines(card.from, small) + lines(card.truth, small);
+        let large = lines(card.how, large) + lines(card.buttons, large);
+        let high = small * 11 + large * 18 + 18;
+        assert!(high <= 210, "{}: {high} high", card.id);
         let mut world = begun(card.id, 2);
         for frame in 0..HZ * 100 {
             world.step_with(&[], &mut Vec::new());

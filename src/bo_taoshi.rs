@@ -567,16 +567,17 @@ impl Play for BoTaoshi {
         d.end_scene();
         let degrees = |id: usize| (self.poles[id].tip.length() * 57.3).min(60.0) as u32;
         let me = &self.fighters[0];
-        let hint = match me.on {
-            Some(1) => "ARROWS HANG TO A SIDE AND PULL   {b} KICKS   {a} LETS GO",
-            Some(_) => "YOUR OWN POLE: HANG AGAINST THE LEAN   {b} KICKS   {a} LETS GO",
-            None => "{a} JUMPS ONTO A POLE   {b} SHOVES   STAND BY YOURS TO HOLD IT UP",
+        let keys = match me.on {
+            Some(1) => "PULL IT OVER   {b} KICK   {a} LET GO",
+            Some(_) => "LEAN IT BACK   {b} KICK   {a} LET GO",
+            None => "{a} JUMP AND GRAB   {b} SHOVE",
         };
         let words = Words {
             go: "GO!",
-            hint: hint.to_string(),
+            how: "HANG ON THEIR POLE, AND HOLD YOURS UP",
+            keys,
             line: Some(format!(
-                "YOUR POLE LEANS {}   THEIRS {}   DOWN AT 60",
+                "YOUR POLE {}   THEIRS {}   DOWN AT 60",
                 degrees(0),
                 degrees(1)
             )),

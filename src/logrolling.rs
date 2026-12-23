@@ -224,6 +224,12 @@ impl Logrolling {
         self.phase_tick = 0;
     }
 
+    /// What is offered beside the other rounds, once you are in or it is over.
+    pub fn offer(&self) -> Option<&'static str> {
+        let playing = self.phase == Phase::Rolling;
+        crate::hud::offer(self.phase == Phase::Over, playing, self.rollers[0].is_dry())
+    }
+
     /// The players not in the water.
     pub fn dry(&self) -> usize {
         self.rollers.iter().filter(|roller| roller.is_dry()).count()

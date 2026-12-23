@@ -419,11 +419,12 @@ impl Play for Mamba {
         };
         let words = Words {
             go: "RUN!",
-            hint: if mine {
-                "YOU ARE THE MAMBA: CATCH THEM ALL   ARROWS RUN   {a} LUNGES".to_string()
+            how: if mine {
+                "YOU ARE THE MAMBA: CATCH THEM ALL"
             } else {
-                "KEEP AWAY FROM THE GREEN HEAD, INSIDE THE LINES   {a} DASHES".to_string()
+                "FLEE THE GREEN HEAD, INSIDE THE LINES"
             },
+            keys: if mine { "{a} LUNGE" } else { "{a} DASH" },
             line: Some(line),
             won: match self.party.winners[..] {
                 [seat] if seat == head && seat == 0 => Some("YOU CAUGHT THEM ALL!".to_string()),

@@ -189,6 +189,8 @@ pub struct Party {
     /// How many are out, for the places.
     pub outs: u32,
     pub finished: u32,
+    /// Ticks for which the go has gone on with no person left in it.
+    pub waited: u32,
 }
 
 impl Party {
@@ -216,6 +218,7 @@ impl Party {
             winners: Vec::new(),
             outs: 0,
             finished: 0,
+            waited: 0,
         }
     }
 
@@ -329,12 +332,18 @@ pub fn step(round: &mut dyn Play, tuning: &Tuning, inputs: &[Input], events: &mu
         }
     }
     // The next go: when a person asks, once the go is over or no person is left
-    // in it, or by itself after a rest.
-    let party = round.party();
+    // in it, or by itself after a rest. A press that was still for the go does
+    // not ask: whoever mashes a button sees how they went out.
+    let party = round.party_mut();
+    party.waited = if waiting && playing {
+        party.waited + 1
+    } else {
+        0
+    };
     let rested = party.phase == Phase::Over && party.phase_tick >= steps(tuning.party.rest);
     let may = match party.phase {
         Phase::Ready => false,
-        Phase::Playing => waiting && party.phase_tick > steps(1.0),
+        Phase::Playing => party.waited > steps(0.7),
         Phase::Over => party.phase_tick > steps(0.5),
     };
     if rested || again && may {
@@ -364,6 +373,7 @@ pub fn next_go(round: &mut dyn Play, tuning: &Tuning) {
     party.tick = 0;
     party.outs = 0;
     party.finished = 0;
+    party.waited = 0;
     party.enter(Phase::Ready);
     for mind in &mut party.minds {
         mind.next = 0;

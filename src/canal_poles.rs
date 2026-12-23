@@ -557,9 +557,10 @@ impl Play for CanalPoles {
         };
         let words = Words {
             go: "GO!",
-            hint: match me.going {
-                Going::Swimming { .. } => "SWIM TO A POLE THAT STILL STANDS".to_string(),
-                _ => "ARROWS LEAN AND AIM   {a} LEAPS, ONCE THE NEXT POLE IS BRIGHT".to_string(),
+            how: "LEAP WHEN THE NEXT POLE TURNS BRIGHT",
+            keys: match me.going {
+                Going::Swimming { .. } => "SWIM TO A POLE THAT STILL STANDS",
+                _ => "LEAN TO AIM   {a} LEAP",
             },
             line: Some(hud::ordinal(place)),
             won: None,

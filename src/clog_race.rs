@@ -401,7 +401,8 @@ impl Play for ClogRace {
         let left = ((LONG - mine.x).max(0.0) / 16.0) as u32;
         let words = Words {
             go: "LEFT!",
-            hint: "LEFT, RIGHT, LEFT, ON THE BEAT, WITH YOUR TEAM   {a} HOPS THE BARS".to_string(),
+            how: "STEP WITH YOUR TEAM, ON THE BEAT",
+            keys: "LEFT, RIGHT, LEFT   {a} HOP THE BARS",
             line: Some(format!("{line}   {left} M TO GO")),
             won: Some(match self.party.winners.contains(&0) {
                 true => "YOUR TEAM WINS!".to_string(),
@@ -639,13 +640,33 @@ impl ClogRace {
         }
     }
 
+    /// A foot to each side, which lights up as you step with it: where a thumb
+    /// taps on a phone.
+    fn draw_feet(&self, d: &mut DrawList) {
+        let held = self.party.keys[0];
+        for (id, (x, color, name, down)) in [
+            (66.0, LEFT, "<", held.left),
+            (574.0, RIGHT, ">", held.right),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let at = vec2(x, 262.0);
+            let (radius, alpha) = if down { (42.0, 235) } else { (38.0, 130) };
+            d.circle(at, radius, color.with_alpha(alpha))
+                .tag("foot", id as u32);
+            written(d, at - vec2(15.0, 14.0), name, 4, INK, ("foot", id as u32));
+        }
+    }
+
     /// The beats on their way to the mark, in the middle at the bottom.
     fn draw_notes(&self, tuning: &Tuning, d: &mut DrawList) {
         if self.party.phase == Phase::Over {
             return;
         }
         let mine = &self.teams[0];
-        let (mark, y) = (vec2(240.0, 292.0), 292.0);
+        self.draw_feet(d);
+        let (mark, y) = (vec2(240.0, 282.0), 282.0);
         d.round_rect(Rect::new(150.0, y - 24.0, 340.0, 48.0), 8.0, PANEL)
             .tag("notes", 0);
         d.circle(mark, 20.0, INK_DARK).tag("notes", 1);

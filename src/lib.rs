@@ -6,6 +6,7 @@
 //!   that is any of them.
 //! - `menu`: the pick screen.
 //! - `party`: what the rounds share: the drum, the buttons, places and wins.
+//! - `taps`: what a finger on the picture does, on a phone.
 //! - `walker`, `figure`, `hud`: a player on the ground, how players look, and
 //!   what is written over the picture.
 //! - `haka_pei`, `canal_poles`, `mamba`, `clog_race`, `bo_taoshi`, `burning_ball`, `barrel`: a round to a file, its rules, its bots and its drawing.
@@ -34,9 +35,10 @@ pub mod mamba;
 pub mod menu;
 pub mod party;
 pub mod rounds;
+pub mod taps;
 pub mod walker;
 
-use menu::Menu;
+use menu::{Menu, Tap};
 use party::Keys;
 use rounds::{CARDS, Round};
 
@@ -180,6 +182,8 @@ pub struct World {
     pub card: usize,
     /// What the first seat held on the last step, for the pick screen.
     pub prev: Input,
+    /// Whether the pointer is a mouse and not a finger, for the cursor.
+    pub mouse: bool,
 }
 
 impl World {
@@ -188,23 +192,38 @@ impl World {
     pub fn step_with(&mut self, inputs: &[Input], events: &mut Vec<Event>) {
         let input = inputs.first().copied().unwrap_or(Input::NONE);
         let pressed = input.newly_pressed(&self.prev);
+        let prev = self.prev;
         self.prev = input;
+        self.mouse = taps::is_mouse(self.mouse, &input, &prev);
         match &mut self.screen {
             Screen::Menu(menu) => {
-                if menu.step(Keys::of(&input)) {
+                let tap = taps::began(&input, &prev).and_then(menu::tapped);
+                let was = menu.chosen;
+                let moved = menu.step(Keys::of(&input));
+                if let Some(Tap::Row(card)) = tap {
+                    menu.chosen = card;
+                }
+                if moved || menu.chosen != was {
                     let card = menu.chosen;
                     events.push(Event::Menu(MenuEvent::Chose { card }));
                 }
-                if pressed.a || pressed.start {
+                if pressed.a || pressed.start || tap == Some(Tap::Play) {
                     let card = menu.chosen;
                     self.begin(card);
                     events.push(Event::Menu(MenuEvent::Began { card }));
                 }
             }
-            Screen::Round(_) if pressed.start => self.screen = Screen::Menu(Menu::new(self.card)),
             Screen::Round(round) => {
-                let inputs = if self.tuning.watch { &[] } else { inputs };
-                round.step(&self.tuning, inputs, events);
+                let mut seats = [Input::NONE; SEATS];
+                let people = inputs.len().min(SEATS);
+                seats[..people].copy_from_slice(&inputs[..people]);
+                seats[0] = taps::held(&input, &prev, round);
+                if pressed.start || seats[0].start && !input.start {
+                    self.screen = Screen::Menu(Menu::new(self.card));
+                    return;
+                }
+                let people = if self.tuning.watch { 0 } else { people };
+                round.step(&self.tuning, &seats[..people], events);
             }
         }
     }
@@ -230,6 +249,8 @@ impl Game for World {
     const TITLE: &'static str = "Clanker Traditions";
     const CANVAS_SIZE: (u32, u32) = CANVAS_SIZE;
     const GPU_SCENE: bool = true;
+    /// A finger on the picture is the mouse: see `taps`.
+    const POINTER: bool = true;
 
     const ASSETS: &'static [AssetFile<'static>] = &[
         AssetFile {
@@ -258,6 +279,7 @@ impl Game for World {
             screen: Screen::Menu(Menu::new(0)),
             card: 0,
             prev: Input::NONE,
+            mouse: false,
         };
         if start != "menu" {
             match CARDS.iter().position(|card| card.id == start) {
@@ -276,6 +298,26 @@ impl Game for World {
         match &self.screen {
             Screen::Menu(menu) => menu.draw(d),
             Screen::Round(round) => round.draw(&self.tuning, d),
+        }
+    }
+
+    /// The window hides the system's cursor over a game that reads the mouse.
+    /// This one shows only where there is something to click, and never under a
+    /// finger.
+    fn draw_cursor(&self, _seat: u32, pointer: Option<(i32, i32)>, d: &mut DrawList) {
+        let clicks = self.round().is_none_or(|round| round.offer().is_some());
+        let Some((x, y)) = pointer.filter(|_| self.mouse && clicks) else {
+            return;
+        };
+        let tip = vec2(x as f32, y as f32);
+        for (grow, color) in [(2.0, look::INK_DARK), (0.0, look::INK)] {
+            d.triangle(
+                tip - vec2(grow, grow * 2.0),
+                tip + vec2(-grow, 15.0 + grow),
+                tip + vec2(11.0 + grow, 10.0 + grow),
+                color,
+            )
+            .tag("cursor", 0);
         }
     }
 

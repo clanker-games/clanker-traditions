@@ -442,7 +442,8 @@ impl Play for Barrel {
         let on = self.fell.iter().filter(|fell| fell.is_none()).count();
         let words = Words {
             go: "SMASH!",
-            hint: "{a} SWINGS YOUR CLUB AT WHAT IS IN FRONT   {b} HOPS OVER HOLES".to_string(),
+            how: "BREAK THE PLANKS UNDER THE OTHERS",
+            keys: "{a} SWING   {b} HOP",
             line: Some(format!("{on} ON THE BARREL")),
             won: Some(match self.party.winners[..] {
                 [0] => "YOU RULE THE CATS!".to_string(),
