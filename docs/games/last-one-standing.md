@@ -19,7 +19,7 @@ Local names: Birling; contests are called roleos
 **As a round.** Everyone stands on one huge floating log. Your steps spin it, so the crowd decides how fast it turns and which way. Fall in and you are out; the log speeds up until one is left. No aiming, no buttons to learn, and the crowd itself is the hazard. A natural last round.
 
 - **Eight players:** 8 on one log, or 4 duels
-- **Asks of the engine:** One long cylinder on a hinge, foot friction, a splash line
+- **Asks of the engine:** One long cylinder on a hinge, feet that push the log back, a splash line. See the [round plan](../rounds/logrolling.md)
 - **Origin:** Grew out of 19th century log drives, when river crews walked on floating timber to break up jams.
 
 Sources: [NPR - Reviving the lost art of logrolling](https://www.npr.org/sections/npr-history-dept/2015/02/03/379052827/reviving-the-lost-art-of-log-rolling) · [Topend Sports - Log rolling competitions](https://www.topendsports.com/sport/list/log-rolling.htm)

@@ -15,6 +15,8 @@ Two races, two team fights, a chase, a co-op round and two last rounds. The last
 7. **[Burning ball (Purepecha hockey)](games/shove-and-score.md#burning-ball-purepecha-hockey)**, Mexico (Purepecha people, Michoacan). A dark arena lit only by the burning ball, which eats the floor wherever it stops.
 8. **[Beat the cat out of the barrel](games/last-one-standing.md#beat-the-cat-out-of-the-barrel)**, Denmark, Sweden (Scania). Eight people with clubs on one hanging barrel, breaking it out from under each other.
 
+Logrolling is the first to be planned: [its round plan](rounds/logrolling.md).
+
 ## Next in line
 
 - **[Gostra (greasy pole over the sea)](games/climb-and-topple.md#gostra-greasy-pole-over-the-sea)**: run up a greased pole over the sea for a flag. Another pole over water, now that the canal race is in.
