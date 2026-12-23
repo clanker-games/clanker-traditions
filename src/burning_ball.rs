@@ -638,7 +638,7 @@ impl BurningBall {
             .tag("tile", id as u32);
         }
         // The ends, each in the color of the team that keeps it.
-        for side in 0..2 {
+        for (side, color) in TEAMS.into_iter().enumerate() {
             let x = goal(1 - side).x;
             let out = x.signum();
             for piece in 0..6 {
@@ -648,7 +648,7 @@ impl BurningBall {
                     d,
                     at,
                     vec3(23.0, MOUTH / 3.0 - 0.6, 10.0),
-                    TEAMS[side],
+                    color,
                     ("goal", side as u32),
                 );
             }
@@ -665,13 +665,7 @@ impl BurningBall {
             }
             for end in [-1.0f32, 1.0] {
                 let at = vec3(x + out * 4.0, end * (MOUTH + 3.0), 12.0);
-                self.block(
-                    d,
-                    at,
-                    vec3(6.0, 6.0, 26.0),
-                    TEAMS[side],
-                    ("post", side as u32),
-                );
+                self.block(d, at, vec3(6.0, 6.0, 26.0), color, ("post", side as u32));
                 let wide = HALF.y - MOUTH - 6.0;
                 let at = vec3(x + out * 5.0, end * (MOUTH + 6.0 + wide / 2.0), 2.0);
                 self.block(d, at, vec3(9.0, wide, 14.0), EDGE, ("edge", side as u32));

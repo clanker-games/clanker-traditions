@@ -187,4 +187,5 @@ rounds! {
     clog_race: Bounds { most: 150, over: 20.0..60.0, first: 15.0, teams: true }, idle wins at most 0;
     bo_taoshi: Bounds { most: 100, over: 15.0..80.0, first: 4.0, teams: true }, idle wins at most 12;
     burning_ball: Bounds { most: 90, over: 12.0..70.0, first: 9.0, teams: true }, idle wins at most 25;
+    barrel: Bounds { most: 90, over: 15.0..60.0, first: 1.5, teams: false }, idle wins at most 2;
 }

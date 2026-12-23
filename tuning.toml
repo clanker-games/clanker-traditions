@@ -107,6 +107,25 @@ flies = 60.0            # slower than this, the ball falls through a hole
 back = 2.5              # how long one who falls through is away
 time = 75.0             # the ball nearer to your end loses it then
 
+# The barrel: knock out the planks. docs/rounds/barrel.md
+[barrel]
+run = 78.0
+grip = 560.0
+hop = 122.0
+hop_rest = 0.25
+blow_rest = 0.85        # from one blow of the club to the next
+knock = 56.0           # what a blow does to someone in the way
+stun = 0.25
+hangs = 14.0             # how hard the barrel swings back
+settles = 0.7           # and how soon it hangs still
+load = 0.4              # how much one player at the rim leans it
+jolt = 0.12             # and one blow of a club
+slide = 110.0           # how fast feet slide, for each radian it leans
+rots_from = 16.0        # when planks begin to go by themselves
+rots = 0.8              # from one to the next
+rots_late = 0.1        # and at the end
+time = 50.0
+
 # Logrolling. docs/rounds/logrolling.md
 [log]
 weight = 32.0           # in players: a light log runs away under many feet

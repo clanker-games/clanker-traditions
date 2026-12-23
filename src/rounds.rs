@@ -5,6 +5,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::barrel::Barrel;
 use crate::bo_taoshi::BoTaoshi;
 use crate::burning_ball::BurningBall;
 use crate::canal_poles::CanalPoles;
@@ -30,7 +31,7 @@ pub struct Card {
     pub buttons: &'static str,
 }
 
-pub const CARDS: [Card; 7] = [
+pub const CARDS: [Card; 8] = [
     Card {
         id: "logrolling",
         title: "LOGROLLING",
@@ -87,6 +88,14 @@ pub const CARDS: [Card; 7] = [
         truth: "A MATCH OPENS WITH TWO PLAYERS TAPPING THEIR STICKS TOGETHER THREE TIMES. IT IS PLAYED BY DAY TOO, WITH NO FIRE.",
         buttons: "ARROWS RUN, {a} STRIKES",
     },
+    Card {
+        id: "barrel",
+        title: "THE BARREL",
+        from: "FASTELAVN, THE CARNIVAL OF DENMARK",
+        how: "EIGHT ON THE LID OF ONE HANGING BARREL, WITH A CLUB EACH. KNOCK OUT THE PLANKS UNDER THE OTHERS. THE LAST ONE ON IT WINS.",
+        truth: "IN DENMARK THE BARREL IS FULL OF SWEETS. WHO KNOCKS OUT THE BOTTOM IS QUEEN OF CATS, AND WHO BRINGS DOWN THE LAST OF IT IS KING.",
+        buttons: "{a} SWINGS THE CLUB, {b} HOPS",
+    },
 ];
 
 /// The round a card is for, being played.
@@ -100,6 +109,7 @@ pub enum Round {
     ClogRace(Box<ClogRace>),
     BoTaoshi(Box<BoTaoshi>),
     BurningBall(Box<BurningBall>),
+    Barrel(Box<Barrel>),
 }
 
 impl Round {
@@ -112,7 +122,8 @@ impl Round {
             3 => Round::Mamba(Box::new(Mamba::new(seed, tuning))),
             4 => Round::ClogRace(Box::new(ClogRace::new(seed, tuning))),
             5 => Round::BoTaoshi(Box::new(BoTaoshi::new(seed, tuning))),
-            _ => Round::BurningBall(Box::new(BurningBall::new(seed, tuning))),
+            6 => Round::BurningBall(Box::new(BurningBall::new(seed, tuning))),
+            _ => Round::Barrel(Box::new(Barrel::new(seed, tuning))),
         }
     }
 
@@ -126,6 +137,7 @@ impl Round {
             Round::ClogRace(round) => &**round,
             Round::BoTaoshi(round) => &**round,
             Round::BurningBall(round) => &**round,
+            Round::Barrel(round) => &**round,
         })
     }
 
@@ -138,6 +150,7 @@ impl Round {
             Round::ClogRace(round) => &mut **round,
             Round::BoTaoshi(round) => &mut **round,
             Round::BurningBall(round) => &mut **round,
+            Round::Barrel(round) => &mut **round,
         })
     }
 
