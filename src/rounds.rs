@@ -6,6 +6,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::bo_taoshi::BoTaoshi;
+use crate::burning_ball::BurningBall;
 use crate::canal_poles::CanalPoles;
 use crate::clog_race::ClogRace;
 use crate::haka_pei::HakaPei;
@@ -29,7 +30,7 @@ pub struct Card {
     pub buttons: &'static str,
 }
 
-pub const CARDS: [Card; 6] = [
+pub const CARDS: [Card; 7] = [
     Card {
         id: "logrolling",
         title: "LOGROLLING",
@@ -78,6 +79,14 @@ pub const CARDS: [Card; 6] = [
         truth: "AT THE NATIONAL DEFENSE ACADEMY A TEAM IS 150 STRONG, AND THE ONE WHO SITS ON TOP AND KICKS IS CALLED THE NINJA.",
         buttons: "{a} JUMPS AND GRABS, {b} SHOVES AND KICKS",
     },
+    Card {
+        id: "burning_ball",
+        title: "BURNING BALL",
+        from: "UARHUKUA CH'ANAKUA, OF THE PUREPECHA PEOPLE OF MICHOACAN, MEXICO",
+        how: "TWO TEAMS WITH STICKS, AT NIGHT, AND THE ONLY LIGHT IS THE BALL. WHERE IT LIES IT BURNS THE FLOOR AWAY. ONE GOAL WINS.",
+        truth: "A MATCH OPENS WITH TWO PLAYERS TAPPING THEIR STICKS TOGETHER THREE TIMES. IT IS PLAYED BY DAY TOO, WITH NO FIRE.",
+        buttons: "ARROWS RUN, {a} STRIKES",
+    },
 ];
 
 /// The round a card is for, being played.
@@ -90,6 +99,7 @@ pub enum Round {
     Mamba(Box<Mamba>),
     ClogRace(Box<ClogRace>),
     BoTaoshi(Box<BoTaoshi>),
+    BurningBall(Box<BurningBall>),
 }
 
 impl Round {
@@ -101,7 +111,8 @@ impl Round {
             2 => Round::CanalPoles(Box::new(CanalPoles::new(seed, tuning))),
             3 => Round::Mamba(Box::new(Mamba::new(seed, tuning))),
             4 => Round::ClogRace(Box::new(ClogRace::new(seed, tuning))),
-            _ => Round::BoTaoshi(Box::new(BoTaoshi::new(seed, tuning))),
+            5 => Round::BoTaoshi(Box::new(BoTaoshi::new(seed, tuning))),
+            _ => Round::BurningBall(Box::new(BurningBall::new(seed, tuning))),
         }
     }
 
@@ -114,6 +125,7 @@ impl Round {
             Round::Mamba(round) => &**round,
             Round::ClogRace(round) => &**round,
             Round::BoTaoshi(round) => &**round,
+            Round::BurningBall(round) => &**round,
         })
     }
 
@@ -125,6 +137,7 @@ impl Round {
             Round::Mamba(round) => &mut **round,
             Round::ClogRace(round) => &mut **round,
             Round::BoTaoshi(round) => &mut **round,
+            Round::BurningBall(round) => &mut **round,
         })
     }
 

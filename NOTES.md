@@ -17,6 +17,7 @@ v0.3, dated today, and commits nothing. -->
 - Mamba: one is the snake, everyone it catches joins the tail, and nobody passes through. Stay free to the end.
 - Clog race: two teams of four, each in one pair of giant clogs. Step on the beat together or go over together.
 - Bo-taoshi: two teams, two tall poles. Hang on theirs until it goes over, and kick them off yours.
+- Burning ball: two teams with sticks, and the ball is on fire. It lights the ground and burns it away. One goal wins.
 
 ## Interface
 

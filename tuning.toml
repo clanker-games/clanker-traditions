@@ -90,6 +90,23 @@ stun = 0.7              # how long the shoved are down
 tire_from = 25.0        # from when shoves and shoulders tire
 time = 80.0             # the pole that leans less wins then
 
+# Burning ball: the ball is the lamp. docs/rounds/burning-ball.md
+[burning_ball]
+run = 84.0
+grip = 560.0
+strike = 215.0          # how fast a struck ball goes
+loft = 52.0             # and up
+strike_rest = 0.55
+stun = 0.4              # for one who is hit by a stick
+slow = 0.55             # what a rolling ball loses in a second, as a share
+burn = 0.32              # how long the ball lies on a tile to burn it
+gates = 10.0            # when the goals open
+creep = 1.4             # from one tile the fire takes by itself to the next
+creep_late = 0.3       # and at the end
+flies = 60.0            # slower than this, the ball falls through a hole
+back = 2.5              # how long one who falls through is away
+time = 75.0             # the ball nearer to your end loses it then
+
 # Logrolling. docs/rounds/logrolling.md
 [log]
 weight = 32.0           # in players: a light log runs away under many feet

@@ -114,9 +114,10 @@ fn goes_well(id: &str, bounds: &Bounds) {
     );
 }
 
-/// Someone who holds nothing does not win, and loses to nobody's surprise.
+/// Someone who holds nothing does not win. In a round of teams the other three
+/// may still do it without them, but not often.
 fn nothing_wins_nothing(id: &str, most: u32, allowed: usize) {
-    let goes = 16;
+    let goes = 60;
     let mut won = 0;
     for seed in 100..100 + goes {
         let mut round = round(id, seed);
@@ -180,9 +181,10 @@ macro_rules! rounds {
 }
 
 rounds! {
-    haka_pei: Bounds { most: 60, over: 15.0..40.0, first: 3.0, teams: false }, idle wins at most 1;
+    haka_pei: Bounds { most: 60, over: 15.0..40.0, first: 3.0, teams: false }, idle wins at most 2;
     canal_poles: Bounds { most: 120, over: 20.0..60.0, first: 12.0, teams: false }, idle wins at most 0;
     mamba: Bounds { most: 90, over: 20.0..76.0, first: 1.0, teams: false }, idle wins at most 0;
     clog_race: Bounds { most: 150, over: 20.0..60.0, first: 15.0, teams: true }, idle wins at most 0;
-    bo_taoshi: Bounds { most: 100, over: 15.0..80.0, first: 4.0, teams: true }, idle wins at most 5;
+    bo_taoshi: Bounds { most: 100, over: 15.0..80.0, first: 4.0, teams: true }, idle wins at most 12;
+    burning_ball: Bounds { most: 90, over: 12.0..70.0, first: 9.0, teams: true }, idle wins at most 25;
 }

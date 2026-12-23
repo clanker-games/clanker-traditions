@@ -8,7 +8,7 @@
 //! - `party`: what the rounds share: the drum, the buttons, places and wins.
 //! - `walker`, `figure`, `hud`: a player on the ground, how players look, and
 //!   what is written over the picture.
-//! - `haka_pei`, `canal_poles`, `mamba`, `clog_race`, `bo_taoshi`: a round to a file, its rules, its bots and its drawing.
+//! - `haka_pei`, `canal_poles`, `mamba`, `clog_race`, `bo_taoshi`, `burning_ball`: a round to a file, its rules, its bots and its drawing.
 //! - `logrolling`, with `feet`, `bots` and `look`: the first round, which has
 //!   files of its own for each.
 //!
@@ -20,6 +20,7 @@ use serde::{Deserialize, Serialize};
 
 pub mod bo_taoshi;
 pub mod bots;
+pub mod burning_ball;
 pub mod canal_poles;
 pub mod clog_race;
 pub mod feet;
@@ -59,6 +60,7 @@ pub struct Tuning {
     pub mamba: mamba::MambaTuning,
     pub clog_race: clog_race::ClogRaceTuning,
     pub bo_taoshi: bo_taoshi::BoTaoshiTuning,
+    pub burning_ball: burning_ball::BurningBallTuning,
     pub log: LogTuning,
     pub feet: FeetTuning,
     pub river: RiverTuning,
