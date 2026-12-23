@@ -100,7 +100,7 @@ impl Menu {
         d.end_scene();
 
         centered(d, 9.0, "CLANKER TRADITIONS", 3, INK, ("title", 0));
-        d.rect(LIST, CARD).tag("list", 0);
+        d.rect(LIST, CARD.with_alpha(208)).tag("list", 0);
         for (at, card) in CARDS.iter().enumerate() {
             let row = row(at);
             let color = if at == self.chosen {
@@ -122,7 +122,7 @@ impl Menu {
                 .tag("round", at as u32);
         }
         let card = &CARDS[self.chosen];
-        d.rect(PAPER, CARD).tag("card", 0);
+        d.rect(PAPER, CARD.with_alpha(186)).tag("card", 0);
         let left = PAPER.x + 12.0;
         written(d, vec2(left, 50.0), card.title, 3, GOLD, ("card", 1));
         let mut y = 80.0;

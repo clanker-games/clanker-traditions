@@ -152,14 +152,14 @@ def fans():
     hair = ["#4a2f2a", "#2c2634", "#b06a34", "#6a3f2c", "#e0b45a", "#35304a"]
     for at in range(6):
         skin = SKINS[(at * 3 + 1) % 4]
-        one = lathe([(3.4, 0), (4.4, 0.6), (4.6, 4.0), (3.4, 9.0), (1.6, 10.6)], 7, [NAVY, NAVY, tops[at], tops[at]])
-        one.add(ball(4.3, skin, 8, 5).move(0, 0, 13.6))
-        one.add(lathe([(4.7, 0.6), (4.4, 2.6), (2.6, 4.4), (0, 5.0)], 8, hair[at] if at % 3 else tops[(at + 2) % 6]).move(-0.5, 0, 13.4))
+        one = lathe([(3.4, 0), (4.4, 0.6), (4.6, 4.0), (3.4, 9.0), (1.6, 10.6)], 6, [NAVY, NAVY, tops[at], tops[at]])
+        one.add(ball(4.3, skin, 7, 4).move(0, 0, 13.6))
+        one.add(lathe([(4.7, 0.6), (4.4, 2.6), (0, 5.0)], 7, hair[at] if at % 3 else tops[(at + 2) % 6]).move(-0.5, 0, 13.4))
         for side in (-1, 1):
-            one.add(ball(0.8, INK, 5, 3, 1.4).size(0.5, 1, 1).move(3.95, side * 1.5, 13.4))
+            one.add(ball(0.85, INK, 4, 2, 1.5).size(0.5, 1, 1).move(3.95, side * 1.5, 13.4))
             up = at % 2 == 0
             hand = (1.0, side * 6.2, 15.2) if up else (2.4, side * 5.2, 5.4)
-            one.add(tube([(0, side * 3.2, 8.6), hand], [1.3, 1.1], 5, tops[at]), ball(1.45, CREAM, 6, 3).move(*hand))
+            one.add(tube([(0, side * 3.2, 8.6), hand], [1.3, 1.1], 4, tops[at]), ball(1.5, CREAM, 4, 2).move(*hand))
         out.append(one)
     return out
 
@@ -171,9 +171,9 @@ def props():
     for at, (a, b, c, color, lift, shine) in enumerate(ring.faces):
         ring.faces[at] = (a, b, c, color if (at // 2 % 20) % 5 else "#ffffff", lift, True)
     out["ring"] = ring
-    out["wake"] = lathe([(9.6, 0), (11.0, 0), (10.6, 0.5), (9.9, 0.5), (9.6, 0)], 16, "#e4f6fc", closed=False)
-    out["puff"] = ball(1.0, "#fbf6ea", 6, 4).rough(5, 0.12)
-    out["dust"] = ball(1.0, "#d9b384", 6, 4).rough(6, 0.12)
+    out["wake"] = lathe([(11.0, 0), (10.7, 0.5), (9.7, 0.5)], 14, "#e4f6fc", closed=False)
+    out["puff"] = ball(1.0, "#fbf6ea", 5, 3).rough(5, 0.12)
+    out["dust"] = ball(1.0, "#d9b384", 5, 3).rough(6, 0.12)
     out["drop"] = ball(1.0, "#dff3fb", 5, 3, 1.3)
     out["spark"] = ball(1.0, "#ffd25a", 4, 2, 1.4)
     out["star"] = star()

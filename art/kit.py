@@ -485,4 +485,4 @@ def hip(x, y, z, color, over=0.0, ridge=0.3):
 
 def stone(radius, color, seed, tall=0.7, sides=7):
     rings = [(radius * 0.86, 0), (radius, radius * tall * 0.4), (radius * 0.62, radius * tall * 0.9), (0, radius * tall)]
-    return lathe(rings, sides, color, closed=True).rough(seed, radius * 0.14).dappled(seed, 4)
+    return lathe(rings, sides, color, closed=False).rough(seed, radius * 0.14).dappled(seed, 4)

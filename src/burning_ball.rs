@@ -313,10 +313,10 @@ impl BurningBall {
     /// How much of the ball's light falls at a place.
     fn lit(&self, at: Vec2) -> f32 {
         let far = at.distance(self.ball.pos);
-        let near = (1.0 - far / 190.0).max(0.0);
+        let near = (1.0 - far / 225.0).max(0.0);
         // The fire flickers.
         let flicker = 1.0 + 0.05 * trig::sin(self.party.tick as f32 * 0.7);
-        (0.1 + near * near * 1.15 * flicker).min(1.0)
+        (0.17 + near * near * 1.05 * flicker).min(1.0)
     }
 }
 
@@ -517,10 +517,7 @@ impl Play for BurningBall {
             .light(vec3(-0.12, 0.7, 0.7))
             .soft()
             .baked(3.2)
-            .tint(
-                Color::rgba(255, 190, 110, 50),
-                Color::rgba(NIGHT.r, NIGHT.g, NIGHT.b, 205),
-            )
+            .tint(Color::rgba(255, 176, 90, 44), Color::rgba(20, 28, 74, 190))
             .sky(NIGHT, DUSK);
         self.draw_floor(tuning, d);
         for (seat, me) in self.players.iter().enumerate() {
@@ -556,14 +553,14 @@ impl Play for BurningBall {
     }
 }
 
-const NIGHT: Color = Color::hex(0x0a0e1e);
-const DUSK: Color = Color::hex(0x1a2038);
-const STONE: Color = Color::hex(0xb59a80);
-const STONE_TOO: Color = Color::hex(0xa88c72);
+const NIGHT: Color = Color::hex(0x0d1230);
+const DUSK: Color = Color::hex(0x262c5e);
+const STONE: Color = Color::hex(0xc49a72);
+const STONE_TOO: Color = Color::hex(0xb58a64);
 const EDGE: Color = Color::hex(0x7c6656);
 const WALL: Color = Color::hex(0xc7a27c);
 const EMBER: Color = Color::hex(0xff6a1e);
-const STREET: Color = Color::hex(0x141829);
+const STREET: Color = Color::hex(0x1b2146);
 const PIT: Color = Color::hex(0x2a0f0c);
 const CASAS: [&str; 4] = ["casa_0", "casa_1", "casa_2", "casa_3"];
 const FANS: [&str; 6] = ["fan_0", "fan_1", "fan_2", "fan_3", "fan_4", "fan_5"];
@@ -804,7 +801,7 @@ impl BurningBall {
         }
         let mut figure = Figure::new(seat, feet, me.heading);
         // Seen a little better than the street is: a player must be found.
-        figure.lit = Some(self.lit(me.pos).max(0.3).sqrt());
+        figure.lit = Some((self.lit(me.pos).max(0.3).sqrt()).min(0.86));
         figure.legs = me.legs;
         figure.beat = self.party.tick;
         figure.shirt = Some([RED, BLUE][team(seat)]);
@@ -848,14 +845,14 @@ impl BurningBall {
         }
         // Flames lick up, and trail behind it; sparks fly off.
         let back = self.ball.vel * -0.05;
-        for lick in 0..16u32 {
-            let life = (tick * 0.045 + lick as f32 / 16.0 * 3.0).fract();
+        for lick in 0..18u32 {
+            let life = (tick * 0.045 + lick as f32 / 18.0 * 3.0).fract();
             let (sin, cos) = trig::sin_cos(lick as f32 * 2.4 + tick * 0.02);
-            let size = (1.0 - life) * 5.4 + 0.2;
+            let size = (1.0 - life) * 7.0 + 0.2;
             let off = vec3(
                 cos * 3.4 * (1.0 - life) + back.x * life * 1.7,
                 sin * 3.4 * (1.0 - life) + back.y * life * 1.7,
-                1.0 + life * 17.0,
+                1.0 + life * 24.0,
             );
             d.solid(FLAMES[(life * 2.99) as usize], at + off)
                 .scale(size)

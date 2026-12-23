@@ -36,6 +36,8 @@ def wall():
         for spot in range(3):
             size = dice.between(8.0, 11.0)
             out.add(stone(size, dice.pick(LAVA), row * 5 + spot, 0.85, 5).move((spot - 1) * 10 + dice.between(-2, 2), -31 + row * 20.6 + dice.between(-2, 2), 2.5))
+    # What is in the ground is not drawn.
+    out.faces = [face for face in out.faces if max(out.corners[at][2] for at in face[:3]) > -1]
     return out
 
 

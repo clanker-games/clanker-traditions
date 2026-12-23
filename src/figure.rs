@@ -146,7 +146,7 @@ pub fn sun(lit: f32) -> u16 {
 pub fn dimmed(color: Color, lit: f32) -> Color {
     let lit = lit.clamp(0.0, 1.0);
     // Night is blue, and the light is warm.
-    let night = [10.0f32, 13.0, 30.0];
+    let night = [18.0f32, 24.0, 58.0];
     let of = |one: u8, dark: f32, warm: f32| {
         (dark + (f32::from(one) * warm - dark) * lit).clamp(0.0, 255.0) as u8
     };

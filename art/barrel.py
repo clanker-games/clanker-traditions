@@ -120,16 +120,19 @@ def plank(at):
 
 
 def worn(at):
-    """Cracked, more so each time."""
-    out = box(25.2, 12.2, 5, ("#a3733f", "#8f6236")[at], 0.5).move(0, 0, -2.5)
-    for seed in range(at + 1):
-        dice = Dice(seed * 7 + at)
-        points, y = [], dice.between(-2, 2) + seed * 3
-        for x in range(-11, 12, 4):
-            points.append((x, y + dice.between(-2.6, 2.6)))
-        for (x0, y0), (x1, y1) in zip(points, points[1:]):
-            a, b, c, e = (out.corner(*place) for place in ((x0, y0 - 0.7, 0.16), (x1, y1 - 0.7, 0.16), (x1, y1 + 0.7, 0.16), (x0, y0 + 0.7, 0.16)))
-            out.quad(a, b, c, e, "#3a2430")
+    """Cracked from end to end, and the second time wide open and splintered."""
+    out = box(25.2, 12.2, 5, ("#b98a50", "#a06c38")[at], 0.5).move(0, 0, -2.5)
+    line = [(-12.4, 0.6), (-8, -1.2), (-4.4, 0.9), (-0.6, -0.8), (3.2, 1.5), (7.4, -0.6), (12.4, 0.8)]
+    wide = (0.5, 1.15)[at]
+
+    def crack(points, widths):
+        for (x0, y0), (x1, y1), w0, w1 in zip(points, points[1:], widths, widths[1:]):
+            a, b, c, e = (out.corner(*place) for place in ((x0, y0 - w0, 0.16), (x1, y1 - w1, 0.16), (x1, y1 + w1, 0.16), (x0, y0 + w0, 0.16)))
+            out.quad(a, b, c, e, "#4a2a22")
+
+    crack(line, [wide * share for share in (0.5, 0.8, 1, 1.2, 1, 0.8, 0.5)])
+    for from_, tip in (((-4.4, 0.9), (-1.4, 4.4)), ((3.2, 1.5), (6.0, 5.0)), ((-0.6, -0.8), (2.8, -4.8)), ((-8, -1.2), (-10.6, -4.6)))[: (1, 4)[at]]:
+        crack([from_, tip], [wide * 0.7, 0.05])
     return out
 
 

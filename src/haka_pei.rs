@@ -521,7 +521,7 @@ impl Play for HakaPei {
             .soft()
             .baked(CORNERS)
             .tint(WARM, COOL)
-            .haze(HORIZON.with_alpha(135), 420.0, 2400.0)
+            .haze(AIR.with_alpha(110), 520.0, 2600.0)
             .sky(SKY, HORIZON);
         self.draw_slope(d);
         for seat in 0..SEATS {
@@ -596,7 +596,8 @@ impl Play for HakaPei {
 
 const SKY: Color = Color::hex(0x3f8fe8);
 const HORIZON: Color = Color::hex(0xcfeaf6);
-const SEA: Color = Color::hex(0x1173ab);
+const SEA: Color = Color::hex(0x0b7cbc);
+const AIR: Color = Color::hex(0x8fd4f0);
 /// The palette's own green, so that the light takes it along the ramp.
 const GRASS: Color = Color::hex(0x5b9647);
 const WET: Color = Color::hex(0x23735c);
@@ -688,7 +689,7 @@ impl HakaPei {
         }
         // Tufts and flowers, which go by the faster the faster you go.
         let near = ((self.eye.y - 60.0) / 9.0).max(0.0) as u32;
-        for tuft in near..near + 110 {
+        for tuft in near..near + 72 {
             let down = tuft as f32 * 9.0;
             let across = (chance(tuft) * 2.0 - 1.0) * (HALF - 6.0);
             let wet = self.wet(across, down);
@@ -700,7 +701,7 @@ impl HakaPei {
                 _ => "tuft_a",
             };
             // Those far off are left out one by one.
-            let size = (1.25 - (tuft - near) as f32 / 130.0).clamp(0.3, 1.0);
+            let size = (1.25 - (tuft - near) as f32 / 80.0).clamp(0.3, 1.0);
             d.solid(name, world(across, down, 0.0))
                 .turn(tuft as f32)
                 .scale(size)

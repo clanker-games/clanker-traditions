@@ -53,6 +53,18 @@ The engine holds 32 colors. A mesh gets every other one by a nudge of hue and li
 
 ## What it may cost
 
-A round draws at most 70,000 triangles a frame, and its list is built in under 0.2 ms. Haka pei and canal poles stand near the first, so take something out before you put more in there: far trees, tufts and the crowd go first.
+A round draws at most 60,000 triangles a frame, and its list is built in about 0.1 ms. Haka pei and canal poles stand near the first, so take something out before you put more in there: far trees, tufts and the crowd go first.
 
-A picture made without a graphics card, as `sim` and the tests make them, takes 10 to 18 ms at 640×360 on a small cloud machine. A window draws on the graphics card. Nobody has measured it on a phone yet.
+| | Triangles a frame, before and now | Picture without a graphics card, ms |
+|---|---|---|
+| Pick screen | 800, 15,300 | 3.6, 22.5 |
+| Logrolling | 3,700, 26,900 | 4.6, 17.8 |
+| Haka pei | 4,700, 58,800 | 3.1, 20.0 |
+| Canal poles | 11,500, 56,200 | 4.8, 15.7 |
+| Mamba | 1,300, 23,600 | 5.6, 11.0 |
+| Clog race | 5,300, 43,600 | 4.8, 10.4 |
+| Bo-taoshi | 1,900, 28,200 | 4.8, 9.5 |
+| Burning ball | 4,200, 22,300 | 17.4, 13.6 |
+| The barrel | 8,000, 46,000 | 8.1, 16.1 |
+
+The times are the middle of 15 frames at 640×360 on a cloud machine with four cores, a release build, drawn as `sim` and the tests draw. A window draws on the graphics card instead. Nobody has measured that, or a phone, yet.
