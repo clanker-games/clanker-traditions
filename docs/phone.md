@@ -36,14 +36,14 @@ Counted over the first 40 seconds of a round of bots, at its fullest frame, on 2
 
 | Round | Things in the scene | Triangles | Of them casting a shadow | A step, ms | A list, ms |
 |---|---|---|---|---|---|
-| Logrolling | 275 | 31,592 | 11,914 | 0.12 | 0.04 |
-| Haka pei | 1,014 | 66,889 | 12,866 | 0.01 | 0.09 |
-| Canal poles | 523 | 65,860 | 21,290 | 0.01 | 0.02 |
-| Mamba | 234 | 27,300 | 15,826 | 0.01 | 0.01 |
-| Clog race | 389 | 49,160 | 13,498 | 0.01 | 0.02 |
-| Bo-taoshi | 278 | 34,194 | 11,214 | 0.01 | 0.02 |
-| Burning ball | 377 | 25,282 | 0 | 0.01 | 0.03 |
-| The barrel | 487 | 51,566 | 20,442 | 0.01 | 0.03 |
+| Logrolling | 275 | 27,776 | 11,914 | 0.12 | 0.04 |
+| Haka pei | 976 | 58,789 | 12,866 | 0.01 | 0.09 |
+| Canal poles | 523 | 56,876 | 21,290 | 0.01 | 0.02 |
+| Mamba | 234 | 24,748 | 15,826 | 0.01 | 0.01 |
+| Clog race | 389 | 44,204 | 13,498 | 0.01 | 0.02 |
+| Bo-taoshi | 278 | 28,706 | 11,214 | 0.01 | 0.02 |
+| Burning ball | 379 | 22,326 | 0 | 0.01 | 0.03 |
+| The barrel | 487 | 46,022 | 20,442 | 0.01 | 0.03 |
 | Pick screen | 91 | 15,348 | 12,902 | 0.01 | 0.01 |
 
-The processor has next to nothing to do, so what a phone spends is its GPU's: filling the picture, the shadows and the soft light. **No phone has been timed**, so the 70,000 triangles a frame of `docs/art.md` is a guess for a phone, and haka pei and canal poles, which stand near it, are the first to look at if one is slow. Effects over the whole picture, a glow say, cost by its size and not by the scene, so one a round.
+The processor has next to nothing to do, so what a phone spends is its GPU's: filling the picture, the shadows and the soft light. The 10 to 20 ms a frame that a machine with no graphics card takes is not a phone's: its browser draws on its GPU, by WebGL2 at the least. **No phone has been timed**, so the 70,000 triangles a frame of `docs/art.md` is a guess for a phone, and haka pei and canal poles, which stand near it, are the first to look at if one is slow. Effects over the whole picture, a glow say, cost by its size and not by the scene, so one a round.
