@@ -184,4 +184,5 @@ rounds! {
     canal_poles: Bounds { most: 120, over: 20.0..60.0, first: 12.0, teams: false }, idle wins at most 0;
     mamba: Bounds { most: 90, over: 20.0..76.0, first: 1.0, teams: false }, idle wins at most 0;
     clog_race: Bounds { most: 150, over: 20.0..60.0, first: 15.0, teams: true }, idle wins at most 0;
+    bo_taoshi: Bounds { most: 100, over: 15.0..80.0, first: 4.0, teams: true }, idle wins at most 5;
 }

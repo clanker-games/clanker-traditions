@@ -72,6 +72,24 @@ sure = 0.05             # how far off the best bot presses, as a share of the be
 unsure = 0.15           # and the worst
 wrong = 0.035            # how often a middling bot presses the wrong foot
 
+# Bo-taoshi: bring down their pole. docs/rounds/bo-taoshi.md
+[bo_taoshi]
+run = 82.0
+grip = 560.0
+jump = 128.0
+boost = 165.0           # a jump off somebody's back
+climb = 13.0            # up the pole, all the while
+pull = 0.8              # what one hanging at the top pulls the pole with
+weight = 0.5            # how a leaning pole pulls itself down
+planted = 1.15          # what the ground holds it up with
+brace = 0.75            # and each defender with a shoulder to it
+stiff = 1.5             # how slowly it all goes
+shove = 150.0
+shove_rest = 0.75
+stun = 0.7              # how long the shoved are down
+tire_from = 25.0        # from when shoves and shoulders tire
+time = 80.0             # the pole that leans less wins then
+
 # Logrolling. docs/rounds/logrolling.md
 [log]
 weight = 32.0           # in players: a light log runs away under many feet

@@ -5,6 +5,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::bo_taoshi::BoTaoshi;
 use crate::canal_poles::CanalPoles;
 use crate::clog_race::ClogRace;
 use crate::haka_pei::HakaPei;
@@ -28,7 +29,7 @@ pub struct Card {
     pub buttons: &'static str,
 }
 
-pub const CARDS: [Card; 5] = [
+pub const CARDS: [Card; 6] = [
     Card {
         id: "logrolling",
         title: "LOGROLLING",
@@ -69,6 +70,14 @@ pub const CARDS: [Card; 5] = [
         truth: "A REAL PAIR FOR FIVE WEIGHS 8 KILOS, AND A RACE IS 50 METERS OUT AND 50 BACK.",
         buttons: "LEFT, RIGHT, LEFT, AND {a} HOPS",
     },
+    Card {
+        id: "bo_taoshi",
+        title: "BO-TAOSHI",
+        from: "BO-TAOSHI, 'BRING DOWN THE POLE', OF JAPAN",
+        how: "TWO TEAMS, TWO POLES. JUMP ONTO THEIRS AND HANG ON IT UNTIL IT GOES OVER. KEEP YOURS UP. SHOVES AND KICKS ARE FAIR.",
+        truth: "AT THE NATIONAL DEFENSE ACADEMY A TEAM IS 150 STRONG, AND THE ONE WHO SITS ON TOP AND KICKS IS CALLED THE NINJA.",
+        buttons: "{a} JUMPS AND GRABS, {b} SHOVES AND KICKS",
+    },
 ];
 
 /// The round a card is for, being played.
@@ -80,6 +89,7 @@ pub enum Round {
     CanalPoles(Box<CanalPoles>),
     Mamba(Box<Mamba>),
     ClogRace(Box<ClogRace>),
+    BoTaoshi(Box<BoTaoshi>),
 }
 
 impl Round {
@@ -90,7 +100,8 @@ impl Round {
             1 => Round::HakaPei(Box::new(HakaPei::new(seed, tuning))),
             2 => Round::CanalPoles(Box::new(CanalPoles::new(seed, tuning))),
             3 => Round::Mamba(Box::new(Mamba::new(seed, tuning))),
-            _ => Round::ClogRace(Box::new(ClogRace::new(seed, tuning))),
+            4 => Round::ClogRace(Box::new(ClogRace::new(seed, tuning))),
+            _ => Round::BoTaoshi(Box::new(BoTaoshi::new(seed, tuning))),
         }
     }
 
@@ -102,6 +113,7 @@ impl Round {
             Round::CanalPoles(round) => &**round,
             Round::Mamba(round) => &**round,
             Round::ClogRace(round) => &**round,
+            Round::BoTaoshi(round) => &**round,
         })
     }
 
@@ -112,6 +124,7 @@ impl Round {
             Round::CanalPoles(round) => &mut **round,
             Round::Mamba(round) => &mut **round,
             Round::ClogRace(round) => &mut **round,
+            Round::BoTaoshi(round) => &mut **round,
         })
     }
 
