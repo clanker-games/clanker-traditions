@@ -323,12 +323,12 @@ impl Play for Mamba {
         let snake_head = &mut self.runners[head];
         snake_head.pos.x = snake_head.pos.x.clamp(-HALF.x, HALF.x);
         snake_head.pos.y = snake_head.pos.y.clamp(-HALF.y, HALF.y);
+        for &seat in &free {
+            let me = &mut self.runners[seat];
+            me.pos.x = me.pos.x.clamp(-HALF.x - 24.0, HALF.x + 24.0);
+            me.pos.y = me.pos.y.clamp(-HALF.y - 24.0, HALF.y + 24.0);
+        }
         if !self.party.playing() {
-            for &seat in &free {
-                let me = &mut self.runners[seat];
-                me.pos.x = me.pos.x.clamp(-HALF.x - 20.0, HALF.x + 20.0);
-                me.pos.y = me.pos.y.clamp(-HALF.y - 20.0, HALF.y + 20.0);
-            }
             return;
         }
         for &seat in &free {

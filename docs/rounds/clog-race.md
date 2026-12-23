@@ -19,7 +19,7 @@ Built 2026-12-23 as a first playable version. Nobody has played it: what is said
 
 ## How bots come out
 
-Forty goes, half the bots good and half poor, and all the good ones in one team: over after 23 to 31 seconds, and the good team won every one. With skill dealt out by chance the two teams win about evenly, and there are about two falls a go. A team whose player holds nothing won none of 16.
+Forty goes, half the bots good and half poor, and all the good ones in one team: over after 23 to 31 seconds, and the good team won every one. With skill dealt out by chance the two teams win about evenly, and there are about two falls a go. A team whose player holds nothing won none of 60.
 
 ## Not known, and the owner's to say
 

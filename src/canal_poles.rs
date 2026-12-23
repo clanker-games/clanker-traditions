@@ -233,6 +233,7 @@ impl CanalPoles {
                 let me = &mut self.vaulters[seat];
                 me.vel.z -= rules.gravity * DT;
                 me.pos = me.pos + me.vel * DT;
+                me.pos.x = me.pos.x.max(-88.0);
                 me.pos.y = me.pos.y.clamp(-HALF, HALF);
                 me.heading = turned(me.heading, me.vel.ground().angle(), 12.0 * DT);
                 if me.pos.x < 0.0 && me.pos.z <= 0.0 && me.vel.z < 0.0 {

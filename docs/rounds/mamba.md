@@ -20,7 +20,7 @@ Built 2026-12-23 as a first playable version. Nobody has played it: what is said
 
 ## How bots come out
 
-Forty goes, half the bots good and half poor: the first is caught after about 3 seconds, and it is over after 17 to 75 seconds, 45 in the middle. Between equals the mamba wins about half the goes, and four of five when all are good. A player who holds nothing won none of 16.
+Forty goes, half the bots good and half poor: the first is caught after about 3 seconds, and it is over after 17 to 75 seconds, 45 in the middle. Between equals the mamba wins about half the goes, and four of five when all are good. A player who holds nothing won none of 60.
 
 ## Not known, and the owner's to say
 

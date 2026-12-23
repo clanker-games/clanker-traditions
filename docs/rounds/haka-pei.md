@@ -19,7 +19,7 @@ Built 2026-12-23 as a first playable version. Nobody has played it: what is said
 
 ## How bots come out
 
-Forty goes, half the bots good and half poor: over after 23 to 27 seconds, the first off after about 8, and 34 wins to the good half. About three of eight come off. A player who holds nothing won none of 16.
+Forty goes, half the bots good and half poor: over after 23 to 27 seconds, the first off after about 8, and 34 wins to the good half. About three of eight come off. A player who holds nothing won none of 60.
 
 ## Not known, and the owner's to say
 

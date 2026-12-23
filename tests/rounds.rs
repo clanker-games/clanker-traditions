@@ -137,6 +137,32 @@ fn plays_the_same_twice(id: &str) {
     assert_eq!(play_it(), play_it(), "{id}");
 }
 
+/// Whatever a person presses, what must hold in a round holds.
+fn takes_any_buttons(id: &str) {
+    for seed in 0..12 {
+        let mut round = round(id, seed);
+        let round = of(&mut round);
+        let mut rng = Rng::new(seed + 900);
+        let mut input = Input::NONE;
+        for tick in 0..HZ * 45 {
+            if tick % 12 == 0 {
+                input = Input {
+                    left: rng.chance(0.3),
+                    right: rng.chance(0.3),
+                    up: rng.chance(0.3),
+                    down: rng.chance(0.3),
+                    a: rng.chance(0.3),
+                    b: rng.chance(0.3),
+                    ..Input::NONE
+                };
+            }
+            step(round, &Tuning::default(), &[input], &mut Vec::new());
+            traditions::party::check(round)
+                .unwrap_or_else(|why| panic!("{id}, seed {seed}, tick {tick}: {why}"));
+        }
+    }
+}
+
 /// A go follows a go, by itself, with the wins kept and everyone back in.
 fn goes_on(id: &str) {
     let mut round = round(id, 11);
@@ -170,6 +196,11 @@ macro_rules! rounds {
             #[test]
             fn the_same_seed_plays_the_same_go() {
                 plays_the_same_twice(stringify!($id));
+            }
+
+            #[test]
+            fn any_buttons_will_do() {
+                takes_any_buttons(stringify!($id));
             }
 
             #[test]

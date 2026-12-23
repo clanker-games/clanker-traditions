@@ -21,7 +21,7 @@ Built 2026-12-23 as a first playable version. Nobody has played it: what is said
 
 ## How bots come out
 
-Forty goes, half the bots good and half poor, all the good ones in one team: over after 6 to 57 seconds, 23 in the middle, and the good team won 39. Between bots of mixed skill it lasts about 50 seconds and either team wins about as often. A team whose player holds nothing won 1 of 16: three can still beat four.
+Forty goes, half the bots good and half poor, all the good ones in one team: over after 6 to 57 seconds, 23 in the middle, and the good team won 39. Between bots of mixed skill it lasts about 50 seconds and either team wins about as often. A team whose player holds nothing won 6 of 60: three can still beat four.
 
 ## Not known, and the owner's to say
 
