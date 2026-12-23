@@ -32,18 +32,18 @@ Nobody has played it on a phone yet, so `Game::TOUCH` is still `Untried`. Set it
 
 ## What it costs to draw
 
-Counted over the first 40 seconds of a round of bots, at its fullest frame, on 2026-12-23, before the art pass. The processor's times are of the game built for a browser (wasm32) and run in Node on a cloud machine, not on a phone: the middle step, and the middle list of what to draw.
+Counted over the first 40 seconds of a round of bots, at its fullest frame, on 2026-12-23, with the wooden toys. The processor's times are of the game built for a browser (wasm32) and run in Node on a cloud machine, not on a phone: the middle step, and the middle list of what to draw.
 
 | Round | Things in the scene | Triangles | Of them casting a shadow | A step, ms | A list, ms |
 |---|---|---|---|---|---|
-| Logrolling | 179 | 4,152 | 1,244 | 0.12 | 0.01 |
-| Haka pei | 382 | 4,700 | 1,308 | 0.01 | 0.04 |
-| Canal poles | 318 | 11,776 | 1,968 | 0.01 | 0.03 |
-| Mamba | 100 | 1,316 | 876 | 0.01 | 0.01 |
-| Clog race | 432 | 5,300 | 2,064 | 0.01 | 0.02 |
-| Bo-taoshi | 152 | 1,940 | 876 | 0.01 | 0.01 |
-| Burning ball | 341 | 4,208 | none | 0.01 | 0.03 |
-| The barrel | 659 | 8,000 | 4,368 | 0.01 | 0.06 |
-| Pick screen | 65 | 780 | 780 | 0.01 | 0.01 |
+| Logrolling | 275 | 31,592 | 11,914 | 0.12 | 0.04 |
+| Haka pei | 1,014 | 66,889 | 12,866 | 0.01 | 0.09 |
+| Canal poles | 523 | 65,860 | 21,290 | 0.01 | 0.02 |
+| Mamba | 234 | 27,300 | 15,826 | 0.01 | 0.01 |
+| Clog race | 389 | 49,160 | 13,498 | 0.01 | 0.02 |
+| Bo-taoshi | 278 | 34,194 | 11,214 | 0.01 | 0.02 |
+| Burning ball | 377 | 25,282 | 0 | 0.01 | 0.03 |
+| The barrel | 487 | 51,566 | 20,442 | 0.01 | 0.03 |
+| Pick screen | 91 | 15,348 | 12,902 | 0.01 | 0.01 |
 
-The processor has next to nothing to do, so what a phone spends is its GPU's: filling the picture, soft shadows and the glow. No phone has been timed. Until one is, a round stays under **40,000 triangles, 1,000 things and 10,000 triangles that cast a shadow**, which is a careful guess and no measurement: give scenery `.no_shadow()`, and put many small things in one mesh in place of many blocks. Glow and other effects over the whole picture cost by its size and not by the scene, so one a round.
+The processor has next to nothing to do, so what a phone spends is its GPU's: filling the picture, the shadows and the soft light. **No phone has been timed**, so the 70,000 triangles a frame of `docs/art.md` is a guess for a phone, and haka pei and canal poles, which stand near it, are the first to look at if one is slow. Effects over the whole picture, a glow say, cost by its size and not by the scene, so one a round.
