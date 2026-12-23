@@ -7,7 +7,8 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::figure::{Arms, Figure, dimmed, pointing, ring};
+use crate::figure::{Arms, BLUE, Figure, RED, dimmed, ring, sun};
+use crate::fx;
 use crate::hud::{self, Words};
 use crate::party::{Event, Keys, Party, Phase, Play, mates, team};
 use crate::walker::{RADIUS, Walker, part, two};
@@ -510,14 +511,25 @@ impl Play for BurningBall {
         let camera = Self::camera();
         d.clear(NIGHT);
         d.scene(camera)
-            .light(vec3(-0.2, 0.5, 1.2))
+            // It comes from where the camera is, so that every face that is
+            // seen takes the ball's light by how near the ball is, and with
+            // none of it is night: see `sun`.
+            .light(vec3(-0.12, 0.7, 0.7))
             .soft()
+            .baked(3.2)
+            .tint(
+                Color::rgba(255, 190, 110, 50),
+                Color::rgba(NIGHT.r, NIGHT.g, NIGHT.b, 205),
+            )
             .sky(NIGHT, DUSK);
         self.draw_floor(tuning, d);
         for (seat, me) in self.players.iter().enumerate() {
             self.draw_player(seat, me, tuning, d);
         }
         self.draw_ball(d);
+        if self.party.phase == Phase::Over {
+            fx::confetti(d, self.party.phase_tick, vec3(0.0, 0.0, 30.0), 160.0);
+        }
         d.end_scene();
         d.finish().glow(3, 0.9);
         let me = &self.players[0];
@@ -551,12 +563,11 @@ const STONE_TOO: Color = Color::hex(0xa88c72);
 const EDGE: Color = Color::hex(0x7c6656);
 const WALL: Color = Color::hex(0xc7a27c);
 const EMBER: Color = Color::hex(0xff6a1e);
-const FLAME: Color = Color::hex(0xffb22e);
-const CORE: Color = Color::hex(0xfff2b8);
 const STREET: Color = Color::hex(0x141829);
 const PIT: Color = Color::hex(0x2a0f0c);
-const STICK: Color = Color::hex(0xd8ae78);
-const WINDOW: Color = Color::hex(0xc98a3a);
+const CASAS: [&str; 4] = ["casa_0", "casa_1", "casa_2", "casa_3"];
+const FANS: [&str; 6] = ["fan_0", "fan_1", "fan_2", "fan_3", "fan_4", "fan_5"];
+const FLAMES: [&str; 3] = ["flame_0", "flame_1", "flame_2"];
 const TEAMS: [Color; 2] = [Color::hex(0xe04a3c), Color::hex(0x4c86e8)];
 
 fn mixed(a: Color, b: Color, share: f32) -> Color {
@@ -634,6 +645,8 @@ impl BurningBall {
                 vec3(CELL - 0.8, CELL - 0.8, 10.0),
                 color,
             )
+            .surface("cobble")
+            .surface_at(at.at_height(0.0))
             .shine(0.8)
             .no_shadow()
             .tag("tile", id as u32);
@@ -679,22 +692,104 @@ impl BurningBall {
                 let size = vec3(HALF.x / 6.0 - 0.6, 8.0, high);
                 self.block(d, at, size, EDGE, ("edge", 2 + row));
             }
-            // Houses along the street, with a lamp in some of the windows.
-            let tall = 38.0 + (piece * 37 % 22) as f32;
-            let at = vec3(x, -HALF.y - 38.0, tall / 2.0 - 5.0);
-            let size = vec3(HALF.x / 6.0 - 1.5, 44.0, tall);
-            self.block(d, at, size, WALL, ("house", piece));
-            if !piece.is_multiple_of(3) {
-                d.block(
-                    vec3(x, -HALF.y - 15.6, tall * 0.55),
-                    vec3(8.0, 1.0, 9.0),
-                    WINDOW,
-                )
-                .shine(0.7)
-                .no_shadow()
-                .tag("window", piece);
-            }
+            // Houses along the street, with a lamp in the windows.
+            let foot = vec2(x, -HALF.y - 38.0);
+            self.stands(
+                d,
+                CASAS[(piece * 5 % 4) as usize],
+                foot.at_height(-5.0),
+                0.0,
+                self.lit(foot + vec2(0.0, 24.0)),
+                ("house", piece),
+            );
         }
+        // Cut paper on strings over the street, that moves in the air.
+        for piece in 0..6u32 {
+            let x = -HALF.x + piece as f32 * 60.0;
+            let sway = trig::sin(self.party.tick as f32 * 0.04 + x) * 0.16;
+            let at = vec3(x, -HALF.y - 9.0, 39.0);
+            d.solid("paper", at)
+                .orient(Turn3::about(vec3(1.0, 0.0, 0.0), sway))
+                .sun(sun(self.lit(at.ground() + vec2(30.0, 0.0)) + 0.16))
+                .no_shadow()
+                .tag("paper", piece);
+        }
+        // Clay lamps on the corners, and pots by the walls.
+        for (id, (x, y)) in [
+            (-196.0, -108.0),
+            (196.0, -108.0),
+            (-196.0, 108.0),
+            (196.0, 108.0),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let flicker = 0.94 + 0.06 * trig::sin(self.party.tick as f32 * 0.4 + x);
+            d.solid("lamp", vec3(x, y, -5.0))
+                .scale(1.25 * flicker)
+                .no_shadow()
+                .tag("lamp", id as u32);
+        }
+        for pot in 0..6u32 {
+            let x = -150.0 + pot as f32 * 60.0;
+            let at = vec2(x, -HALF.y - 13.0);
+            let name = if pot % 2 == 0 { "pot_a" } else { "pot_b" };
+            self.stands(
+                d,
+                name,
+                at.at_height(-5.0),
+                pot as f32,
+                self.lit(at),
+                ("pot", pot),
+            );
+        }
+        // Those who came to watch, to each side in the dark.
+        let over = self.party.phase == Phase::Over;
+        for one in 0..26u32 {
+            let side = if one % 2 == 0 { -1.0 } else { 1.0 };
+            let own = fx::chance(one);
+            let at = vec2(
+                side * (HALF.x + 42.0 + own * 14.0),
+                -88.0 + (one / 2) as f32 * 14.5,
+            );
+            let beat =
+                trig::sin(self.party.tick as f32 * if over { 0.24 } else { 0.1 } + own * 6.0);
+            let up = if over {
+                beat.abs() * 7.0
+            } else {
+                (beat - 0.4).max(0.0) * 4.0
+            };
+            let turn = if side < 0.0 {
+                0.0
+            } else {
+                std::f32::consts::PI
+            };
+            self.stands(
+                d,
+                FANS[one as usize * 5 % 6],
+                at.at_height(up - 5.0),
+                turn,
+                self.lit(at) + 0.12,
+                ("fan", one),
+            );
+        }
+    }
+
+    /// A solid that only the ball lights, `lit` as `lit` gives it.
+    fn stands(
+        &self,
+        d: &mut DrawList,
+        name: &'static str,
+        at: Vec3,
+        turn: f32,
+        lit: f32,
+        tag: (&'static str, u32),
+    ) {
+        d.solid(name, at)
+            .turn(turn)
+            .sun(sun(lit))
+            .no_shadow()
+            .tag(tag.0, tag.1);
     }
 
     fn draw_player(&self, seat: usize, me: &Walker, tuning: &Tuning, d: &mut DrawList) {
@@ -708,9 +803,11 @@ impl BurningBall {
             }
         }
         let mut figure = Figure::new(seat, feet, me.heading);
-        figure.lit = Some(self.lit(me.pos).max(0.2));
+        // Seen a little better than the street is: a player must be found.
+        figure.lit = Some(self.lit(me.pos).max(0.3).sqrt());
         figure.legs = me.legs;
-        figure.shirt = Some(TEAMS[team(seat)]);
+        figure.beat = self.party.tick;
+        figure.shirt = Some([RED, BLUE][team(seat)]);
         if me.stun > 0 {
             figure.turn = figure.turn * Turn3::about(vec3(0.0, 1.0, 0.0), 0.9);
         }
@@ -729,17 +826,16 @@ impl BurningBall {
         } else {
             0.5
         };
-        let (sin, cos) = trig::sin_cos(sweep * 1.3);
-        let hand = figure.place(vec3(6.0, 0.0, 11.0));
-        let end = figure.place(vec3(6.0 + cos * 11.0, sin * 12.0, 1.8));
-        let toe = figure.place(vec3(6.0 + cos * 15.0, sin * 12.0 - 3.0, 2.6));
-        let color = dimmed(STICK, self.lit(me.pos).max(0.2));
-        for (a, b) in [(hand, end), (end, toe)] {
-            d.block((a + b) * 0.5, vec3((b - a).length() + 0.8, 2.2, 2.2), color)
-                .orient(pointing(b - a))
-                .shine(0.75)
-                .no_shadow()
-                .tag("stick", seat as u32);
+        // Down from the hands to the ground, and round.
+        let down = Turn3::about(vec3(0.0, 1.0, 0.0), 0.62);
+        figure.solid(
+            d,
+            "stick",
+            vec3(4.5, 0.0, 11.0),
+            Turn3::about_z(sweep * 1.2) * down,
+        );
+        if me.stun > 0 && falls == 0 {
+            fx::stars(d, feet + vec3(0.0, 0.0, 27.0), self.party.tick, seat as u32);
         }
     }
 
@@ -747,33 +843,36 @@ impl BurningBall {
         let tick = self.party.tick as f32;
         let at = self.ball.pos.at_height(self.ball.up + BALL);
         let spin = Turn3::about(vec3(0.6, 0.5, 0.6), (tick * 0.21) % std::f32::consts::TAU);
-        d.block(at, vec3(8.0, 8.0, 8.0), CORE)
-            .orient(spin)
-            .shine(1.0)
-            .no_shadow()
-            .tag("ball", 0);
-        d.block(at, vec3(10.5, 6.0, 10.5), FLAME)
-            .orient(spin)
-            .shine(1.0)
-            .no_shadow()
-            .tag("ball", 0);
-        // Flames lick up, and trail behind it.
-        let back = self.ball.vel * -0.045;
-        for lick in 0..7u32 {
-            let life = (tick * 0.05 + lick as f32 / 7.0).fract();
-            let (sin, cos) = trig::sin_cos(lick as f32 * 2.4);
-            let size = (1.0 - life) * 6.5;
+        for name in ["ember", "cloth"] {
+            d.solid(name, at).orient(spin).no_shadow().tag("ball", 0);
+        }
+        // Flames lick up, and trail behind it; sparks fly off.
+        let back = self.ball.vel * -0.05;
+        for lick in 0..16u32 {
+            let life = (tick * 0.045 + lick as f32 / 16.0 * 3.0).fract();
+            let (sin, cos) = trig::sin_cos(lick as f32 * 2.4 + tick * 0.02);
+            let size = (1.0 - life) * 5.4 + 0.2;
             let off = vec3(
-                cos * 3.0 + back.x * life * 1.6,
-                sin * 3.0 + back.y * life * 1.6,
-                2.0 + life * 15.0,
+                cos * 3.4 * (1.0 - life) + back.x * life * 1.7,
+                sin * 3.4 * (1.0 - life) + back.y * life * 1.7,
+                1.0 + life * 17.0,
             );
-            let color = mixed(FLAME, EMBER, life);
-            d.block(at + off, vec3(size, size, size), color)
-                .turn(tick * 0.1 + lick as f32)
-                .shine(1.0)
+            d.solid(FLAMES[(life * 2.99) as usize], at + off)
+                .scale(size)
                 .no_shadow()
                 .tag("flame", lick);
+        }
+        for spark in 0..9u32 {
+            let life = (tick * 0.021 + spark as f32 / 9.0).fract();
+            let own = spark + 9 * (tick * 0.021 + spark as f32 / 9.0) as u32;
+            let (sin, cos) = trig::sin_cos(fx::chance(own) * std::f32::consts::TAU);
+            let far = life * (10.0 + 18.0 * fx::chance(own + 50));
+            let off = vec3(cos * far, sin * far, 6.0 + life * 34.0);
+            d.solid("spark", at + off + (back * life).at_height(0.0))
+                .scale((1.0 - life) * 1.1 + 0.05)
+                .shine(1.0)
+                .no_shadow()
+                .tag("spark", spark);
         }
     }
 }

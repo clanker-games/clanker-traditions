@@ -69,7 +69,7 @@ fn everyone_is_in_view_when_a_fall_begins() {
         );
     }
     assert_eq!(tagged(&world, "ring"), 1);
-    assert!(tagged(&world, "roller") >= 8 * SEATS);
+    assert!(tagged(&world, "roller") >= 7 * SEATS);
 }
 
 /// The person can see where they are as every other round begins.

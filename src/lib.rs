@@ -27,6 +27,7 @@ pub mod canal_poles;
 pub mod clog_race;
 pub mod feet;
 pub mod figure;
+pub mod fx;
 pub mod haka_pei;
 pub mod hud;
 pub mod logrolling;
@@ -35,6 +36,7 @@ pub mod mamba;
 pub mod menu;
 pub mod party;
 pub mod rounds;
+pub mod scenery;
 pub mod taps;
 pub mod walker;
 
@@ -258,8 +260,52 @@ impl Game for World {
             bytes: include_bytes!("../assets/palette.txt"),
         },
         AssetFile {
-            name: "river.mesh",
-            bytes: include_bytes!("../assets/river.mesh"),
+            name: "people.mesh",
+            bytes: include_bytes!("../assets/people.mesh"),
+        },
+        AssetFile {
+            name: "logrolling.mesh",
+            bytes: include_bytes!("../assets/logrolling.mesh"),
+        },
+        AssetFile {
+            name: "haka_pei.mesh",
+            bytes: include_bytes!("../assets/haka_pei.mesh"),
+        },
+        AssetFile {
+            name: "canal_poles.mesh",
+            bytes: include_bytes!("../assets/canal_poles.mesh"),
+        },
+        AssetFile {
+            name: "mamba.mesh",
+            bytes: include_bytes!("../assets/mamba.mesh"),
+        },
+        AssetFile {
+            name: "clog_race.mesh",
+            bytes: include_bytes!("../assets/clog_race.mesh"),
+        },
+        AssetFile {
+            name: "bo_taoshi.mesh",
+            bytes: include_bytes!("../assets/bo_taoshi.mesh"),
+        },
+        AssetFile {
+            name: "burning_ball.mesh",
+            bytes: include_bytes!("../assets/burning_ball.mesh"),
+        },
+        AssetFile {
+            name: "barrel.mesh",
+            bytes: include_bytes!("../assets/barrel.mesh"),
+        },
+        AssetFile {
+            name: "menu.mesh",
+            bytes: include_bytes!("../assets/menu.mesh"),
+        },
+        AssetFile {
+            name: "baked.txt",
+            bytes: include_bytes!("../assets/baked.txt"),
+        },
+        AssetFile {
+            name: "surfaces.txt",
+            bytes: include_bytes!("../assets/surfaces.txt"),
         },
         AssetFile {
             name: "sounds.toml",

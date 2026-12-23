@@ -1,0 +1,4 @@
+# The patterns on faces drawn as blocks: NAME, a texture, and the steps along a
+# color's shades that each of its values moves it.
+surface cobble  cells 7  steps -1 0 0 0
+surface earth   noise 9  steps 0 0 -1

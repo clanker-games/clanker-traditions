@@ -8,9 +8,10 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::figure::{Arms, Figure, stick};
+use crate::figure::{Arms, Figure};
+use crate::fx::{self, chance};
 use crate::hud::{self, Words};
-use crate::look::{COLORS, INK, INK_DARK};
+use crate::look::{COLORS, COOL, CORNERS, INK, INK_DARK, LIGHT, WARM};
 use crate::party::{Event, Keys, Party, Phase, Play};
 use crate::{CANVAS_SIZE, SEATS, Tuning, steps};
 
@@ -28,6 +29,7 @@ const GRADES: [(f32, f32); 6] = [
 /// Where the slope is level again and the last of the speed runs out.
 pub const FOOT: f32 = 4000.0;
 const SLED: Vec2 = vec2(15.0, 34.0);
+const PATCHES: [&str; 3] = ["patch_0", "patch_1", "patch_2"];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -514,15 +516,23 @@ impl Play for HakaPei {
         let camera = self.camera();
         d.clear(HORIZON);
         d.scene(camera)
-            .light(vec3(-0.5, 0.35, 1.1))
-            .shadows(260.0)
+            .light(LIGHT)
+            .shadows(300.0)
             .soft()
-            .tint(Color::rgba(255, 214, 150, 44), Color::rgba(56, 84, 170, 40))
-            .haze(HORIZON.with_alpha(210), 380.0, 1150.0)
+            .baked(CORNERS)
+            .tint(WARM, COOL)
+            .haze(HORIZON.with_alpha(135), 420.0, 2400.0)
             .sky(SKY, HORIZON);
         self.draw_slope(d);
         for seat in 0..SEATS {
             self.draw_sled(seat, d);
+        }
+        if self.party.phase == Phase::Over
+            && let Some(&seat) = self.party.winners.first()
+        {
+            let sled = &self.sleds[seat];
+            let at = world(sled.across, sled.down, 20.0);
+            fx::confetti(d, self.party.phase_tick, at, 90.0);
         }
         d.end_scene();
         // How far it is, past the foot of the slope.
@@ -584,78 +594,120 @@ impl Play for HakaPei {
     }
 }
 
-const SKY: Color = Color::hex(0x4f92dc);
-const HORIZON: Color = Color::hex(0xd7e8f2);
-const SEA: Color = Color::hex(0x2f7fb0);
-const GRASS: Color = Color::hex(0x8bb04c);
-const GRASS_TOO: Color = Color::hex(0x7ea03f);
-const TUFT: Color = Color::hex(0xa9c765);
-const WET: Color = Color::hex(0x4c7f3a);
-const EARTH: Color = Color::hex(0x7a4a34);
-const LAVA: Color = Color::hex(0x4d3a3c);
-const TRUNK: Color = Color::hex(0xb9b66a);
-const TRUNK_END: Color = Color::hex(0xe8dfb0);
+const SKY: Color = Color::hex(0x3f8fe8);
+const HORIZON: Color = Color::hex(0xcfeaf6);
+const SEA: Color = Color::hex(0x1173ab);
+/// The palette's own green, so that the light takes it along the ramp.
+const GRASS: Color = Color::hex(0x5b9647);
+const WET: Color = Color::hex(0x23735c);
+const WET_TOO: Color = Color::hex(0x2c8468);
+const EARTH: Color = Color::hex(0xa8683c);
+const DITCH: Color = Color::hex(0x4a2c32);
 
 impl HakaPei {
     fn draw_slope(&self, d: &mut DrawList) {
+        let tick = self.party.tick as f32;
+        self.draw_far(d);
         let long = 60.0;
         let first = ((self.eye.y - 160.0) / long).floor().max(-2.0) as i32;
-        d.block(
-            vec3(0.0, -FOOT - 21100.0, height(FOOT) - 60.0),
-            vec3(50000.0, 40000.0, 20.0),
-            SEA,
-        )
-        .no_shadow()
-        .tag("sea", 0);
-        for piece in first..first + 24 {
+        for piece in first..first + 26 {
             let from = piece as f32 * long;
             if from > FOOT + 1100.0 {
                 break;
             }
+            let id = piece.unsigned_abs();
             let middle = from + long / 2.0;
             let turn = lying(middle.max(0.0));
-            let stretch = long * (1.0 + grade(middle.max(0.0)).powi(2)).sqrt() + 1.5;
-            let color = if piece % 2 == 0 { GRASS } else { GRASS_TOO };
+            let stretch = long * (1.0 + grade(middle.max(0.0)).powi(2)).sqrt() + 5.0;
             let under = turn.apply(vec3(0.0, 0.0, -5.0));
             let at = world(0.0, middle, 0.0);
-            d.block(at + under, vec3(HALF * 2.0, stretch, 10.0), color)
+            d.block(at + under, vec3(1500.0, stretch, 10.0), GRASS)
                 .orient(turn)
                 .no_shadow()
-                .tag("slope", piece.unsigned_abs());
-            // Banks of old lava to each side, and rough land past them.
+                .tag("slope", id);
+            // Patches of grass, on the way and past the walls.
+            for patch in 0..5u32 {
+                let own = id * 5 + patch;
+                let across =
+                    (chance(own) * 2.0 - 1.0) * if patch < 3 { HALF - 26.0 } else { 620.0 };
+                let down = from + chance(own + 400) * long;
+                let turn = lying(down.max(0.0)) * Turn3::about_z(chance(own + 90) * 6.0);
+                d.solid(PATCHES[own as usize % 3], world(across, down, -0.1))
+                    .orient(turn)
+                    .scale(0.7 + chance(own + 7) * 0.7)
+                    .no_shadow()
+                    .tag("patch", own);
+            }
             for side in [-1.0f32, 1.0] {
-                let bank = world(side * (HALF + 16.0), middle, 5.0);
-                d.block(bank, vec3(32.0, stretch, 18.0), LAVA)
-                    .orient(turn)
+                let beside = id * 2 + u32::from(side > 0.0);
+                // A dry wall of lava stones along the edge.
+                let half_way = if side > 0.0 {
+                    0.0
+                } else {
+                    std::f32::consts::PI
+                };
+                d.solid("lava_wall", world(side * (HALF + 16.0), middle, 1.0))
+                    .orient(turn * Turn3::about_z(half_way))
                     .no_shadow()
-                    .tag("bank", piece.unsigned_abs());
-                let land = world(side * (HALF + 330.0), middle, -3.0);
-                d.block(land, vec3(600.0, stretch, 14.0), color)
-                    .orient(turn)
+                    .tag("bank", beside);
+                // What grows and stands behind it.
+                let far = chance(beside + 31);
+                let place = world(side * (HALF + 62.0 + far * 190.0), middle, -1.0);
+                match beside % 5 {
+                    0 | 3 => d
+                        .solid("banana", place)
+                        .turn(far * 6.0)
+                        .scale(1.1 + far * 0.5)
+                        .no_shadow()
+                        .tag("banana", beside),
+                    1 => d
+                        .solid("lava_rock", place)
+                        .turn(far * 6.0)
+                        .scale(1.3 + far * 2.4)
+                        .no_shadow()
+                        .tag("boulder", beside),
+                    _ => {}
+                }
+                if piece % 3 == 0 {
+                    let sway = trig::sin(tick * 0.07 + beside as f32) * 0.3;
+                    d.solid(
+                        ["pennant_0", "pennant_1"][(piece / 3).unsigned_abs() as usize % 2],
+                        world(side * (HALF + 16.0), middle, 9.0),
+                    )
+                    .turn(
+                        sway + if side > 0.0 {
+                            std::f32::consts::PI
+                        } else {
+                            0.0
+                        },
+                    )
                     .no_shadow()
-                    .tag("land", piece.unsigned_abs());
-                let seed = (piece * 37 + if side > 0.0 { 11 } else { 0 }).rem_euclid(29) as f32;
-                d.solid(
-                    "rock",
-                    world(side * (HALF + 22.0 + seed * 7.0), middle + seed, 8.0),
-                )
-                .scale(1.1 + seed * 0.06)
-                .turn(seed)
-                .no_shadow()
-                .tag("boulder", piece.unsigned_abs());
+                    .tag("pennant", beside);
+                }
             }
         }
-        // Tufts, which go by the faster the faster you go.
-        let near = ((self.eye.y - 60.0) / 22.0).max(0.0) as i32;
-        for tuft in near..near + 34 {
-            let down = tuft as f32 * 22.0;
-            let across = (tuft * 89 % 283) as f32 - 141.0;
-            d.block(world(across, down, 1.0), vec3(5.0, 3.0, 5.0), TUFT)
+        // Tufts and flowers, which go by the faster the faster you go.
+        let near = ((self.eye.y - 60.0) / 9.0).max(0.0) as u32;
+        for tuft in near..near + 110 {
+            let down = tuft as f32 * 9.0;
+            let across = (chance(tuft) * 2.0 - 1.0) * (HALF - 6.0);
+            let wet = self.wet(across, down);
+            let name = match tuft % 9 {
+                _ if wet => "tuft_wet",
+                4 => "flower_a",
+                7 => "flower_b",
+                1 | 3 | 8 => "tuft_b",
+                _ => "tuft_a",
+            };
+            // Those far off are left out one by one.
+            let size = (1.25 - (tuft - near) as f32 / 130.0).clamp(0.3, 1.0);
+            d.solid(name, world(across, down, 0.0))
                 .turn(tuft as f32)
+                .scale(size)
                 .no_shadow()
-                .tag("tuft", tuft.unsigned_abs());
+                .tag("tuft", tuft);
         }
-        let shown = self.eye.y - 100.0..self.eye.y + 1200.0;
+        let shown = self.eye.y - 100.0..self.eye.y + 1300.0;
         for (id, chute) in self.chutes.iter().enumerate() {
             let pieces = 8;
             let each = (chute.to - chute.from) / pieces as f32;
@@ -667,14 +719,34 @@ impl HakaPei {
                 let turn =
                     lying(down) * Turn3::about_z(trig::atan(chute.bend / (chute.to - chute.from)));
                 let stretch = each * (1.0 + grade(down).powi(2)).sqrt() + 5.0;
-                d.block(
-                    world(middle, down, 0.0),
-                    vec3(CHUTE_HALF * 2.0, stretch, 1.2 + id as f32 % 2.0 * 0.2),
-                    WET,
-                )
-                .orient(turn)
-                .no_shadow()
-                .tag("wet", id as u32);
+                let lift = id as f32 % 2.0 * 0.2;
+                for (wide, high, color) in [
+                    (CHUTE_HALF * 2.0, 1.6, WET),
+                    (CHUTE_HALF * 1.3, 2.0, WET_TOO),
+                ] {
+                    d.block(
+                        world(middle, down, 0.0),
+                        vec3(wide, stretch, high + lift),
+                        color,
+                    )
+                    .orient(turn)
+                    .no_shadow()
+                    .tag("wet", id as u32);
+                }
+                // Streaks of water run down it.
+                for streak in 0..3u32 {
+                    let own = id as u32 * 97 + piece as u32 * 3 + streak;
+                    let run = (chance(own) + tick * 0.016).fract();
+                    let at = chute.from + (piece as f32 + run) * each;
+                    let Some(center) = chute.middle(at) else {
+                        continue;
+                    };
+                    let across = center + (chance(own + 5) * 2.0 - 1.0) * CHUTE_HALF * 0.75;
+                    d.solid("shine_a", world(across, at, 1.0))
+                        .orient(turn)
+                        .no_shadow()
+                        .tag("wet", id as u32);
+                }
             }
         }
         for (id, &gully) in self.gullies.iter().enumerate() {
@@ -682,18 +754,27 @@ impl HakaPei {
                 continue;
             }
             let turn = lying(gully);
-            d.block(world(0.0, gully, 0.0), vec3(HALF * 2.0, 15.0, 2.4), EARTH)
-                .orient(turn)
-                .no_shadow()
-                .tag("gully", id as u32);
-            d.block(world(0.0, gully, 0.0), vec3(HALF * 2.0, 8.0, 3.2), LAVA)
-                .orient(turn)
-                .no_shadow()
-                .tag("gully", id as u32);
+            for (deep, high, color) in [(17.0, 2.6, EARTH), (9.0, 3.4, DITCH)] {
+                d.block(world(0.0, gully, 0.0), vec3(HALF * 2.0, deep, high), color)
+                    .orient(turn)
+                    .no_shadow()
+                    .tag("gully", id as u32);
+            }
+            // Stones along its lip, so it is seen from far off.
+            for stone in 0..26u32 {
+                let own = id as u32 * 31 + stone;
+                let across = (stone as f32 - 12.5) * 11.6 + chance(own) * 6.0;
+                let lip = if stone % 2 == 0 { 8.6 } else { -8.6 };
+                d.solid("lava_rock", world(across, gully + lip, 0.4))
+                    .turn(own as f32)
+                    .scale(0.2 + chance(own + 3) * 0.16)
+                    .no_shadow()
+                    .tag("gully", id as u32);
+            }
         }
         for (id, rock) in self.rocks.iter().enumerate() {
             if shown.contains(&rock.y) {
-                d.solid("rock", world(rock.x, rock.y, -1.0))
+                d.solid("lava_rock", world(rock.x, rock.y, -1.0))
                     .turn(id as f32 * 1.7)
                     .scale(1.15)
                     .tag("rock", id as u32);
@@ -703,10 +784,100 @@ impl HakaPei {
         for mark in 0..14 {
             let down = FOOT + mark as f32 * 80.0;
             if shown.contains(&down) {
-                d.block(world(0.0, down, 0.0), vec3(HALF * 2.0, 3.0, 1.4), INK)
+                d.block(world(0.0, down, 0.0), vec3(HALF * 2.0, 3.4, 1.4), INK)
                     .no_shadow()
                     .tag("line", mark);
+                for (row, side) in [(0u32, -1.0f32), (1, 1.0)] {
+                    let at = world(side * (HALF - 3.0), down, 0.0);
+                    d.solid(["pennant_0", "pennant_1"][mark as usize % 2], at)
+                        .turn(if side > 0.0 {
+                            std::f32::consts::PI
+                        } else {
+                            0.0
+                        })
+                        .scale(0.7)
+                        .tag("pennant", 900 + mark * 2 + row);
+                }
             }
+        }
+        // Those who came to see it, at the top and all along the foot.
+        if self.eye.y < 500.0 || self.eye.y > FOOT - 900.0 {
+            let begins = if self.eye.y < 500.0 {
+                40.0
+            } else {
+                FOOT - 40.0
+            };
+            let fans = (0..32u32).map(|one| {
+                let side = if one % 2 == 0 { -1.0 } else { 1.0 };
+                let down = begins + (one / 2) as f32 * if begins < 100.0 { 13.0 } else { 46.0 };
+                let back = 40.0 + (one % 3) as f32 * 11.0;
+                let facing = if side < 0.0 { 0.3 } else { 2.8 };
+                (world(side * (HALF + back), down, 1.0), facing)
+            });
+            fx::crowd(d, self.party.tick, self.party.phase == Phase::Over, fans);
+        }
+    }
+
+    /// The sea with its islets, the clouds, and the crater behind it all.
+    fn draw_far(&self, d: &mut DrawList) {
+        let sea = height(FOOT) - 50.0;
+        d.block(
+            vec3(0.0, -21500.0, sea - 10.0),
+            vec3(50000.0, 40000.0, 20.0),
+            SEA,
+        )
+        .no_shadow()
+        .tag("sea", 0);
+        // They keep their distance: nothing far off comes nearer in one run.
+        let ahead = -self.eye.y - 1300.0;
+        let level = height(self.eye.y) - 190.0;
+        for (id, (name, across, on, scale)) in [
+            ("islet_a", 330.0, 60.0, 2.0),
+            ("islet_b", 520.0, 90.0, 1.7),
+            ("islet_b", -620.0, 40.0, 1.5),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            d.solid(
+                name,
+                vec3(across - self.eye.x * 0.2, ahead - on, level - 40.0),
+            )
+            .scale(scale)
+            .no_shadow()
+            .tag("islet", id as u32);
+        }
+        for cap in 0..70u32 {
+            let far = 380.0 + chance(cap) * 2600.0;
+            let across = (chance(cap + 80) * 2.0 - 1.0) * far * 1.1;
+            d.solid("foam_1", vec3(across, -self.eye.y - far, level - 40.0))
+                .turn(1.57 + chance(cap + 9) * 0.3)
+                .scale(0.9 + far / 700.0)
+                .no_shadow()
+                .tag("sea", cap);
+        }
+        for (id, (across, up, name)) in [
+            (-560.0, 330.0, "cloud_a"),
+            (-90.0, 420.0, "cloud_b"),
+            (430.0, 300.0, "cloud_a"),
+            (790.0, 440.0, "cloud_b"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let drift = self.party.tick as f32 * 0.03;
+            d.solid(
+                name,
+                vec3(
+                    across + drift,
+                    ahead - 100.0,
+                    height(self.eye.y) + up - 330.0,
+                ),
+            )
+            .scale(1.9)
+            .no_shadow()
+            .shine(0.55)
+            .tag("cloud", id as u32);
         }
     }
 
@@ -724,29 +895,10 @@ impl HakaPei {
         let off = sled.riding != Riding::On;
         let at = world(sled.across, sled.down, sled.up);
         let at = if off { at + vec3(18.0, 8.0, 0.0) } else { at };
-        for side in [-1.0f32, 1.0] {
-            let trunk = at + turn.apply(vec3(side * 4.2, 0.0, 3.6));
-            let ahead = turn.apply(vec3(0.0, -SLED.y / 2.0, 0.0));
-            stick(
-                d,
-                trunk - ahead,
-                trunk + ahead,
-                6.6,
-                TRUNK,
-                ("sled", seat as u32),
-            );
-            let end = ahead * 1.02;
-            stick(
-                d,
-                trunk + ahead,
-                trunk + end,
-                6.0,
-                TRUNK_END,
-                ("sled", seat as u32),
-            );
-        }
+        d.solid("sled", at).orient(turn).tag("sled", seat as u32);
         let forward = -std::f32::consts::FRAC_PI_2;
         let mut rider = Figure::new(seat, at, forward);
+        rider.beat = self.party.tick;
         if off {
             // Rolling, then sitting where they stopped.
             let since = match sled.riding {
@@ -774,6 +926,31 @@ impl HakaPei {
                 .shine(0.8)
                 .tag("ring", 0);
         }
+        if self.party.phase == Phase::Over && self.party.winners.contains(&seat) {
+            rider.arms = Arms::Up;
+        }
         rider.draw(d);
+        // Earth, or water off the wet grass, thrown up behind.
+        let going = !sled.still && sled.up < 1.0 && self.party.phase != Phase::Ready;
+        if going && sled.speed > 40.0 {
+            let wet = self.wet(sled.across, sled.down);
+            let (name, size) = if wet { ("drop", 2.3) } else { ("dust", 2.4) };
+            for puff in 0..5u32 {
+                let own = seat as u32 * 7 + puff;
+                let since = self.party.tick + puff * 5 + own * 3;
+                let age = (since % 25) as f32 / 25.0;
+                let side = if puff % 2 == 0 { -1.0 } else { 1.0 };
+                let across = sled.across + side * (7.0 + age * 12.0 * chance(since / 25 + own));
+                let place = world(
+                    across,
+                    sled.down - 14.0 - age * 26.0,
+                    2.0 + age * 9.0 * (1.6 - age),
+                );
+                d.solid(name, place)
+                    .scale((size * (sled.speed / 160.0).min(1.4) * (1.0 - age)).max(0.05))
+                    .no_shadow()
+                    .tag("fx", own);
+            }
+        }
     }
 }

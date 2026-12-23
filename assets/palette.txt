@@ -1,37 +1,45 @@
-# The river's colors: KEY NAME #rrggbb. Each material is a ramp from dark to
-# light. The scene has a soft light, so a face is drawn between two colors of
-# its ramp. The players' colors are in src/look.rs.
-a bark_0  #2f1f18
-b bark_1  #4a3022
-c bark    #6b4730
-d bark_3  #8d6243
-e bark_4  #b08560
-u peel_0  #a07a4c
-v peel_1  #c29a66
-w peel    #dcb981
-x peel_3  #eed5a6
-y peel_4  #f9ebcb
-2 water_0 #1c5a86
-3 water   #2f7fb0
-4 water_2 #5ba6cf
-5 foam    #cfeaf5
-f pine_0  #14382b
-g pine_1  #1d5038
-h pine    #2a6c46
-i pine_3  #438c5a
-j pine_4  #6bb078
-k grass_0 #3b6b30
-l grass_1 #55893f
-m grass   #74a850
-n grass_3 #98c468
-o grass_4 #bcdc8a
-q stone_0 #4a4f5b
-r stone_1 #666c79
-s stone   #868c99
-t stone_3 #a9aeb9
-ramp bark a b c d e
-ramp peel u v w x y
-ramp water 2 3 4 5
-ramp pine f g h i j
-ramp grass k l m n o
-ramp stone q r s t
+# Written by art/make_assets.py: change RAMPS in art/kit.py, not this.
+# KEY NAME #rrggbb, and each material a ramp from shade to light. The
+# meshes turn a triangle's hue and lift its lightness on top of these.
+a red_0 #8a1c38
+b red_1 #dc3c3a
+c red_2 #f56a4c
+d orange_0 #a43f24
+e orange_1 #ee8230
+f orange_2 #ffac48
+g yellow_0 #b36c20
+h yellow_1 #f0b92e
+i yellow_2 #ffdc5c
+j green_0 #285640
+k green_1 #5b9647
+l green_2 #94c45a
+m teal_0 #145a70
+n teal_1 #23a39f
+o teal_2 #5ad2ba
+p blue_0 #233788
+q blue_1 #3a76dc
+r blue_2 #66a9f6
+s purple_0 #472884
+t purple_1 #8850d0
+u purple_2 #b27eea
+v pink_0 #a03a7c
+w pink_1 #ec70a8
+x pink_2 #ffa6c4
+y wood_0 #4a2c32
+z wood_1 #946240
+1 wood_2 #c99a62
+2 wood_3 #f2dcae
+3 stone_0 #383d5c
+4 stone_1 #7f869e
+5 stone_2 #bdc4d0
+6 stone_3 #eff1f5
+ramp red a b c
+ramp orange d e f
+ramp yellow g h i
+ramp green j k l
+ramp teal m n o
+ramp blue p q r
+ramp purple s t u
+ramp pink v w x
+ramp wood y z 1 2
+ramp stone 3 4 5 6

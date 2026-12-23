@@ -8,9 +8,12 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::figure::{Arms, Figure, along, ring, stick, tipped};
+use crate::figure::{Arms, Figure, along, ring, tipped};
+use crate::fx;
 use crate::hud::{self, Words};
+use crate::look::{COOL, CORNERS, LIGHT, WARM};
 use crate::party::{Event, Keys, Party, Phase, Play};
+use crate::scenery::{BANK_FROM, BANK_TO, DECK, MILL, POLDER};
 use crate::walker::turned;
 use crate::{SEATS, Tuning, steps};
 
@@ -24,6 +27,10 @@ const GRAB: f32 = 13.0;
 /// A pole leaning more than this is no longer held on to, or taken hold of.
 const DOWN: f32 = 1.4;
 const TOO_LOW: f32 = 0.85;
+/// Where the two mills stand.
+const MILLS: [f32; 2] = [240.0, 850.0];
+const MILL_Y: f32 = -332.0;
+const FOAM: [&str; 3] = ["foam_0", "foam_1", "foam_2"];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -522,11 +529,12 @@ impl Play for CanalPoles {
         let camera = self.camera();
         d.clear(HORIZON);
         d.scene(camera)
-            .light(vec3(-0.45, 0.6, 1.1))
+            .light(LIGHT)
             .shadows(330.0)
             .soft()
-            .tint(Color::rgba(255, 214, 150, 40), Color::rgba(56, 84, 170, 40))
-            .haze(HORIZON.with_alpha(170), 480.0, 1300.0)
+            .baked(CORNERS)
+            .tint(WARM, COOL)
+            .haze(HORIZON.with_alpha(140), 480.0, 1300.0)
             .sky(SKY, HORIZON);
         self.draw_canal(d);
         // The pole a leap would be for, bright once it is in reach.
@@ -545,6 +553,10 @@ impl Play for CanalPoles {
         }
         for seat in 0..SEATS {
             self.draw_vaulter(seat, d);
+        }
+        if self.party.phase == Phase::Over {
+            let at = vec3(self.eye + 60.0, 0.0, 30.0);
+            fx::confetti(d, self.party.phase_tick, at, 150.0);
         }
         d.end_scene();
         let me = &self.vaulters[0];
@@ -571,140 +583,240 @@ impl Play for CanalPoles {
     }
 }
 
-const SKY: Color = Color::hex(0x7fb2e2);
-const HORIZON: Color = Color::hex(0xe4ecec);
-const CANAL: Color = Color::hex(0x3c7f8f);
-const STREAK: Color = Color::hex(0x5b9fad);
-const GRASS: Color = Color::hex(0x74a850);
-const SAND: Color = Color::hex(0xe3cf98);
-const PLANK: Color = Color::hex(0xb08560);
-const WOOD: Color = Color::hex(0xc9a36b);
-const WOOD_USED: Color = Color::hex(0x8d6f4c);
-const MEANT: Color = Color::hex(0xf3e2b0);
-const NOW: Color = Color::hex(0xffcf2e);
-const BAND: Color = Color::hex(0xd8503c);
-const BRICK: Color = Color::hex(0xa8573f);
-const SAIL: Color = Color::hex(0xf0ead8);
+const SKY: Color = Color::hex(0x5fa8ea);
+const HORIZON: Color = Color::hex(0xdceef2);
 
 impl CanalPoles {
+    /// Whether something at `x`, `wide` to each side, may be in the picture.
+    fn near(&self, x: f32, wide: f32) -> bool {
+        (x - self.eye).abs() < 480.0 + wide
+    }
+
     fn draw_canal(&self, d: &mut DrawList) {
-        let middle = FAR / 2.0;
-        d.block(
-            vec3(middle, 0.0, WATER - 10.0),
-            vec3(FAR + 40.0, 520.0, 20.0),
-            CANAL,
-        )
-        .tag("canal", 0);
-        for streak in 0..70u32 {
-            let x = (streak * 83 % 70) as f32 / 70.0 * FAR;
-            let y = (streak * 47 % 61) as f32 / 61.0 * 420.0 - 250.0;
-            if (x - self.eye).abs() > 420.0 {
-                continue;
+        let tick = self.party.tick as f32;
+        let bob = |own: f32| trig::sin(tick * 0.04 + own);
+        // The water goes by slowly, and meets itself again every 160 units.
+        let run = (tick * 0.05).rem_euclid(160.0);
+        for strip in -2..9i32 {
+            let x = strip as f32 * 160.0 + run;
+            if self.near(x + 80.0, 90.0) {
+                d.solid("canal", vec3(x, 0.0, WATER - 0.5))
+                    .tag("canal", strip.unsigned_abs());
             }
-            let bob = trig::sin(self.party.tick as f32 * 0.03 + streak as f32) * 6.0;
-            d.block(vec3(x + bob, y, WATER + 0.2), vec3(16.0, 2.2, 0.6), STREAK)
+        }
+        for lick in 0..64u32 {
+            let x = (lick * 83 % 64) as f32 / 64.0 * FAR;
+            let y = (lick * 47 % 61) as f32 / 61.0 * 420.0 - 250.0;
+            if self.near(x, 0.0) {
+                d.solid(
+                    FOAM[lick as usize % 3],
+                    vec3(x + bob(lick as f32) * 6.0, y, WATER),
+                )
+                .turn(1.57)
+                .scale(0.7 + 0.2 * bob(lick as f32 * 2.0))
                 .no_shadow()
-                .tag("streak", streak);
+                .tag("streak", lick);
+            }
         }
-        for (side, from) in [(-1.0f32, 0.0), (1.0, FAR)] {
-            d.block(
-                vec3(from + side * 300.0, 0.0, -15.0),
-                vec3(600.0, 900.0, 30.0),
-                GRASS,
+        self.draw_banks(d);
+        // Lilies by the far bank, and a family of ducks that swims along it.
+        for lily in 0..12u32 {
+            let x = 40.0 + lily as f32 * 94.0;
+            let y = -228.0 + (lily * 29 % 40) as f32;
+            if self.near(x, 10.0) {
+                d.solid("lily", vec3(x + bob(lily as f32), y, WATER + 0.3))
+                    .turn(lily as f32)
+                    .no_shadow()
+                    .tag("lily", lily);
+            }
+        }
+        let swim = (tick * 0.12).rem_euclid(FAR + 300.0) - 100.0;
+        for duck in 0..4u32 {
+            let x = swim - duck as f32 * if duck == 0 { 0.0 } else { 14.0 };
+            if self.near(x, 10.0) && (20.0..FAR - 20.0).contains(&x) {
+                let y = -182.0 + trig::sin(x * 0.02) * 12.0;
+                let high = WATER + bob(duck as f32) * 0.4;
+                d.solid("duck", vec3(x, y, high))
+                    .turn(trig::cos(x * 0.02) * 0.24)
+                    .scale(if duck == 0 { 1.2 } else { 0.7 })
+                    .tag("duck", duck);
+            }
+        }
+        // Those who watch, across the canal and where the race ends.
+        let across = (0..36u32).map(|one| {
+            let row = (one % 2) as f32;
+            vec3(60.0 + one as f32 * 28.0, -286.0 - row * 12.0, 0.0)
+        });
+        let home = (0..12u32).map(|one| {
+            vec3(
+                FAR + 70.0 + (one % 2) as f32 * 14.0,
+                one as f32 * 19.0 - 130.0,
+                0.0,
             )
-            .tag("bank", 0);
-        }
-        // Boards to jump from, and the sand to land on.
-        d.block(
-            vec3(-30.0, 0.0, 0.1),
-            vec3(62.0, HALF * 2.0 + 10.0, 1.0),
-            PLANK,
-        )
-        .no_shadow()
-        .tag("boards", 0);
-        d.block(
-            vec3(FAR + 40.0, 0.0, 0.1),
-            vec3(82.0, HALF * 2.0 + 10.0, 1.0),
-            SAND,
-        )
-        .no_shadow()
-        .tag("sand", 0);
-        // The land behind, with poplars and two mills.
-        d.block(
-            vec3(middle, -470.0, -14.0),
-            vec3(FAR + 1300.0, 420.0, 28.0),
-            GRASS,
-        )
-        .no_shadow()
-        .tag("land", 0);
-        for tree in 0..34u32 {
-            let x = tree as f32 * 52.0 - 260.0 + (tree * 31 % 17) as f32;
-            if (x - self.eye).abs() < 640.0 {
-                d.solid("pine", vec3(x, -330.0 - (tree * 53 % 60) as f32, 0.0))
-                    .scale(1.0 + (tree * 29 % 10) as f32 * 0.05)
+        });
+        let fans = across
+            .map(|at| (at, 1.57))
+            .chain(home.map(|at| (at, 2.9)))
+            .filter(|(at, _)| self.near(at.x, 0.0));
+        fx::crowd(d, self.party.tick, self.party.phase == Phase::Over, fans);
+        // The mills' sails.
+        for (id, x) in MILLS.into_iter().enumerate() {
+            if self.near(x, 90.0) {
+                d.solid("mill_sails", vec3(x, MILL_Y + 22.0, 92.0))
+                    .orient(Turn3::about(vec3(0.0, 1.0, 0.0), tick * 0.008 + id as f32))
                     .no_shadow()
-                    .tag("tree", tree);
-            }
-        }
-        for (id, x) in [180.0, 830.0].into_iter().enumerate() {
-            let foot = vec3(x, -290.0, 0.0);
-            let id = id as u32;
-            for (high, wide) in [(20.0, 40.0), (56.0, 32.0), (86.0, 26.0)] {
-                d.block(foot + vec3(0.0, 0.0, high), vec3(wide, wide, 36.0), BRICK)
-                    .no_shadow()
-                    .tag("mill", id);
-            }
-            let hub = foot + vec3(0.0, 16.0, 100.0);
-            for sail in 0..4 {
-                let turn =
-                    self.party.tick as f32 * 0.008 + sail as f32 * std::f32::consts::FRAC_PI_2;
-                let (sin, cos) = trig::sin_cos(turn);
-                let end = hub + vec3(cos * 58.0, 2.0, sin * 58.0);
-                d.block((hub + end) * 0.5, vec3(58.0, 2.0, 9.0), SAIL)
-                    .orient(Turn3::about(vec3(0.0, 1.0, 0.0), -turn))
-                    .no_shadow()
-                    .tag("mill", id);
+                    .tag("mill", id as u32);
             }
         }
     }
 
+    /// What stands still.
+    fn draw_banks(&self, d: &mut DrawList) {
+        for (at, names) in [(0.0, &BANK_FROM[..]), (FAR, &BANK_TO[..])] {
+            if self.near(at, 200.0) {
+                for (id, &name) in names.iter().enumerate() {
+                    d.solid(name, vec3(at, 0.0, 0.0))
+                        .no_shadow()
+                        .tag("bank", id as u32);
+                }
+            }
+        }
+        if self.near(-30.0, 40.0) {
+            for name in DECK {
+                d.solid(name, Vec3::ZERO).no_shadow().tag("boards", 0);
+            }
+        }
+        if self.near(FAR + 40.0, 40.0) {
+            d.solid("landing", vec3(FAR + 42.0, 0.0, 0.1))
+                .no_shadow()
+                .tag("sand", 0);
+        }
+        // The land behind the canal, in pieces that fit each other.
+        for part in -3..9 {
+            let x = part as f32 * 200.0;
+            if self.near(x + 100.0, 260.0) {
+                for (id, name) in POLDER.into_iter().enumerate() {
+                    d.solid(name, vec3(x, 0.0, 0.0))
+                        .no_shadow()
+                        .tag("land", id as u32);
+                }
+            }
+        }
+        let mut stands = |name: &'static str, at: Vec3, turn: f32, scale: f32, id: u32| {
+            if self.near(at.x, 110.0) {
+                d.solid(name, at)
+                    .turn(turn)
+                    .scale(scale)
+                    .no_shadow()
+                    .tag("behind", id);
+            }
+        };
+        for tree in 0..34u32 {
+            let x = tree as f32 * 52.0 - 300.0 + (tree * 31 % 17) as f32;
+            let size = 0.95 + (tree * 29 % 10) as f32 * 0.04;
+            stands(
+                "poplar",
+                vec3(x, -470.0 - (tree * 53 % 40) as f32, 0.0),
+                tree as f32,
+                size,
+                tree,
+            );
+        }
+        for (id, x) in [-190.0, 520.0, 1010.0].into_iter().enumerate() {
+            stands("farm", vec3(x, -390.0, 0.0), 0.0, 1.0, 100 + id as u32);
+        }
+        for (id, x) in [70.0, 640.0, 1180.0].into_iter().enumerate() {
+            stands(
+                "willow",
+                vec3(x, -318.0, 0.0),
+                id as f32,
+                1.0,
+                110 + id as u32,
+            );
+        }
+        for cow in 0..14u32 {
+            let x = -120.0 + cow as f32 * 96.0 + (cow * 37 % 50) as f32;
+            let name = if cow % 2 == 0 { "cow_a" } else { "cow_b" };
+            stands(
+                name,
+                vec3(x, -340.0 - (cow * 41 % 60) as f32, 0.0),
+                cow as f32 * 2.3,
+                1.15,
+                120 + cow,
+            );
+        }
+        for part in 0..16u32 {
+            stands(
+                "fence",
+                vec3(-200.0 + part as f32 * 84.0, -306.0, 0.0),
+                0.0,
+                1.0,
+                140 + part,
+            );
+        }
+        for (id, x) in MILLS.into_iter().enumerate() {
+            for name in MILL {
+                stands(name, vec3(x, MILL_Y, 0.0), 0.0, 1.0, 160 + id as u32);
+            }
+        }
+        for reed in 0..40u32 {
+            let x = 14.0 + reed as f32 * 28.0 + (reed * 17 % 13) as f32;
+            let name = if reed % 2 == 0 { "reeds_a" } else { "reeds_b" };
+            if reed * 7 % 5 != 0 {
+                stands(name, vec3(x, -258.0, WATER + 2.0), 0.0, 1.0, 200 + reed);
+            }
+        }
+        for tuft in 0..70u32 {
+            let side = tuft % 2 == 0;
+            let away = 70.0 + (tuft * 43 % 130) as f32;
+            let x = if side { -away } else { FAR + 30.0 + away };
+            let y = (tuft * 61 % 53) as f32 / 53.0 * 330.0 - 190.0;
+            let name = if tuft % 5 == 0 { "clover" } else { "meadow" };
+            stands(name, vec3(x, y, 0.0), tuft as f32, 1.0, 260 + tuft);
+        }
+    }
+
     fn draw_pole(&self, id: usize, pole: &Pole, meant: bool, tuning: &Tuning, d: &mut DrawList) {
-        if (pole.foot.x - self.eye).abs() > 420.0 {
+        if !self.near(pole.foot.x, 0.0) {
             return;
         }
-        let tag = ("pole", id as u32);
-        let color = if meant && self.can_reach(tuning, 0, id) {
-            NOW
+        // The bright ones are the next pole, and brighter once it is in reach.
+        let (low, high) = if meant && self.can_reach(tuning, 0, id) {
+            ("pole_now_low", "pole_now_high")
         } else if meant {
-            MEANT
+            ("pole_meant_low", "pole_meant_high")
         } else if pole.loose {
-            WOOD_USED
+            ("pole_used_low", "pole_used_high")
         } else {
-            WOOD
+            ("pole_plain_low", "pole_plain_high")
         };
-        let thick = if meant { 5.0 } else { 3.6 };
-        stick(d, pole.at(0.0), pole.at(pole.long), thick, color, tag);
-        if pole.tip.length() < DOWN {
-            let top = pole.long;
-            stick(d, pole.at(top - 9.0), pole.at(top), 4.4, BAND, tag);
+        let turn = tipped(pole.tip);
+        for (name, at) in [(low, 0.0), (high, pole.long)] {
+            d.solid(name, pole.at(at))
+                .orient(turn)
+                .tag("pole", id as u32);
         }
-        d.solid("ring", pole.foot.at_height(WATER))
-            .scale(0.42)
+        d.solid("wake", pole.foot.at_height(WATER + 0.3))
+            .scale(0.42 + 0.05 * trig::sin(self.party.tick as f32 * 0.07 + id as f32))
             .no_shadow()
             .tag("wake", id as u32);
     }
 
     fn draw_vaulter(&self, seat: usize, d: &mut DrawList) {
         let me = &self.vaulters[seat];
+        let tick = self.party.tick;
         let mut figure = Figure::new(seat, me.pos, me.heading);
         figure.legs = me.legs;
+        figure.beat = tick;
         match me.going {
             Going::Running | Going::Home { .. } => {
                 if seat == 0 {
                     ring(d, me.pos);
                 }
-                if self.party.phase == Phase::Over && self.party.winners.contains(&seat) {
-                    figure.arms = Arms::Up;
+                if matches!(me.going, Going::Home { .. }) {
+                    figure.cheer(tick);
+                } else {
+                    fx::trail(d, me.pos, me.vel.ground(), tick, seat as u32, "puff");
                 }
             }
             Going::Flying => figure.arms = Arms::Up,
@@ -722,6 +834,7 @@ impl CanalPoles {
                 if seat == 0 {
                     ring(d, me.pos);
                 }
+                fx::wake(d, me.pos.ground().at_height(WATER + 0.6), tick, seat as u32);
             }
         }
         figure.draw(d);

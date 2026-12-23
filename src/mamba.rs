@@ -8,10 +8,12 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::figure::{Arms, Figure, ring};
+use crate::figure::{Arms, Figure, NECK, SCALES, SNAKE, ring};
+use crate::fx;
 use crate::hud::{self, Words};
-use crate::look::{COLORS, INK};
+use crate::look::{COLORS, COOL, CORNERS, LIGHT, WARM};
 use crate::party::{Event, Keys, Party, Phase, Play};
+use crate::scenery::{HOPSCOTCH, MAMBA_YARD, SCHOOL, TIRES};
 use crate::walker::{RADIUS, Walker, part, two};
 use crate::{SEATS, Tuning, steps};
 
@@ -372,25 +374,29 @@ impl Play for Mamba {
         let camera = self.camera();
         d.clear(HORIZON);
         d.scene(camera)
-            .light(vec3(-0.5, 0.5, 1.1))
-            .shadows(280.0)
+            .light(LIGHT)
+            .shadows(330.0)
             .soft()
-            .tint(Color::rgba(255, 206, 140, 50), Color::rgba(70, 70, 160, 44))
-            .haze(HORIZON.with_alpha(150), 420.0, 1000.0)
+            .baked(CORNERS)
+            .tint(WARM, COOL)
+            .haze(HORIZON.with_alpha(110), 460.0, 1100.0)
             .sky(SKY, HORIZON);
         draw_yard(d);
+        fx::crowd(d, self.party.tick, self.party.phase == Phase::Over, fans());
         let head = self.head();
+        let tick = self.party.tick;
         for (seat, me) in self.runners.iter().enumerate() {
             let feet = me.pos.at_height(me.up);
             let mut figure = Figure::new(seat, feet, me.heading);
             figure.legs = me.legs;
+            figure.beat = tick;
             let caught = !self.is_free(seat);
             if caught {
                 figure.shirt = Some(if seat == head { SNAKE } else { SCALES });
                 figure.arms = Arms::Ahead;
             }
             if self.party.phase == Phase::Over && self.party.winners.contains(&seat) {
-                figure.arms = Arms::Up;
+                figure.cheer(tick);
             }
             if me.swing > 0 {
                 figure.turn = figure.turn * Turn3::about(vec3(0.0, 1.0, 0.0), 0.35);
@@ -399,15 +405,16 @@ impl Play for Mamba {
                 ring(d, feet);
             }
             figure.draw(d);
+            fx::trail(d, feet, me.vel, tick, seat as u32, "dust");
             if seat == head {
-                // The snake's head: a hood with a long snout, eyes and fangs.
-                figure.part(d, vec3(0.5, 0.0, 23.6), vec3(11.0, 11.0, 4.4), SNAKE);
-                figure.part(d, vec3(7.6, 0.0, 22.6), vec3(6.0, 8.0, 3.2), SNAKE);
-                for side in [-1.0f32, 1.0] {
-                    figure.part(d, vec3(4.4, side * 3.6, 26.4), vec3(2.6, 2.6, 2.4), GOLD);
-                    figure.part(d, vec3(9.6, side * 2.6, 20.0), vec3(1.2, 1.2, 3.0), INK);
-                }
+                let nod = trig::sin(tick as f32 * 0.12) * 0.09;
+                let lift = Turn3::about(vec3(0.0, 1.0, 0.0), nod);
+                figure.solid(d, "snake_hat", vec3(0.0, 0.0, NECK), lift);
             }
+        }
+        self.draw_snake(d);
+        if self.party.phase == Phase::Over {
+            fx::confetti(d, self.party.phase_tick, vec3(0.0, 0.0, 30.0), 140.0);
         }
         d.end_scene();
         let left = self.left(tuning).max(0.0);
@@ -440,95 +447,98 @@ impl Play for Mamba {
 
 const SKY: Color = Color::hex(0x5fa3e6);
 const HORIZON: Color = Color::hex(0xf3e0bd);
-const EARTH: Color = Color::hex(0xc27a4a);
-const EARTH_TOO: Color = Color::hex(0xb56e41);
-const VELD: Color = Color::hex(0xb9a457);
-const CHALK: Color = Color::hex(0xf6efe0);
-const TRUNK: Color = Color::hex(0x6b4730);
-const CROWN: Color = Color::hex(0x6f8f3c);
-const WALL: Color = Color::hex(0xe9d9b6);
-const ROOF: Color = Color::hex(0x5c86a8);
-const DOOR: Color = Color::hex(0xc4503c);
-const SNAKE: Color = Color::hex(0x3f9e4a);
-const SCALES: Color = Color::hex(0x6cbf5a);
-const GOLD: Color = Color::hex(0xffd23c);
+impl Mamba {
+    /// The body between those who hold on, which nobody may pass, and a tail
+    /// that swings.
+    fn draw_snake(&self, d: &mut DrawList) {
+        let tick = self.party.tick as f32;
+        for (link, two) in self.snake.windows(2).enumerate() {
+            let (a, b) = (self.runners[two[0]].pos, self.runners[two[1]].pos);
+            let along = a - b;
+            let wave = trig::sin(tick * 0.2 - link as f32 * 0.9) * 0.8;
+            d.solid("snake_joint", ((a + b) * 0.5).at_height(7.2 + wave))
+                .turn(along.angle())
+                .scale((along.length() / 11.0).clamp(0.9, 1.9))
+                .tag("snake", link as u32);
+        }
+        let last = &self.runners[self.snake[self.snake.len() - 1]];
+        let swing = trig::sin(tick * 0.16) * 0.35;
+        d.solid(
+            "snake_tail",
+            (last.pos - last.facing() * 4.0).at_height(7.4),
+        )
+        .turn(last.heading + swing)
+        .tag("snake", 90);
+    }
+}
 
-fn draw_yard(d: &mut DrawList) {
-    d.block(vec3(0.0, -200.0, -12.0), vec3(1800.0, 1200.0, 20.0), VELD)
-        .tag("veld", 0);
-    let ground = vec3(HALF.x * 2.0 + 90.0, HALF.y * 2.0 + 80.0, 4.0);
-    d.block(vec3(0.0, 0.0, -2.2), ground, EARTH_TOO)
-        .tag("ground", 0);
-    d.block(
-        vec3(0.0, 0.0, -1.9),
-        vec3(HALF.x * 2.0, HALF.y * 2.0, 4.0),
-        EARTH,
-    )
-    .tag("ground", 1);
-    for side in [-1.0f32, 1.0] {
-        d.block(
-            vec3(0.0, side * HALF.y, 0.2),
-            vec3(HALF.x * 2.0 + 4.0, 4.0, 4.4),
-            CHALK,
-        )
-        .no_shadow()
-        .tag("line", 0);
-        d.block(
-            vec3(side * HALF.x, 0.0, 0.2),
-            vec3(4.0, HALF.y * 2.0 + 4.0, 4.4),
-            CHALK,
-        )
-        .no_shadow()
-        .tag("line", 1);
-    }
-    // The school behind, and flat-topped trees.
-    d.block(vec3(-60.0, -250.0, 26.0), vec3(230.0, 50.0, 52.0), WALL)
-        .no_shadow()
-        .tag("school", 0);
-    d.block(vec3(-60.0, -248.0, 56.0), vec3(250.0, 66.0, 8.0), ROOF)
-        .no_shadow()
-        .tag("school", 0);
-    for door in 0..5 {
-        let x = -150.0 + door as f32 * 45.0;
-        let (size, color) = if door % 2 == 0 {
-            (vec3(16.0, 2.0, 32.0), DOOR)
+/// The rest of the class, along the back line and by the climbing frame.
+fn fans() -> impl Iterator<Item = (Vec3, f32)> {
+    (0..22u32).map(|one| {
+        if one < 14 {
+            let across = -118.0 + one as f32 * 17.0 + fx::chance(one) * 6.0;
+            (vec3(across, -134.0 - (one % 3) as f32 * 9.0, 0.0), 1.57)
         } else {
-            (vec3(20.0, 2.0, 14.0), ROOF)
-        };
-        let high = if door % 2 == 0 { 16.0 } else { 30.0 };
-        d.block(vec3(x, -224.5, high), size, color)
+            let side = if one % 2 == 0 { -1.0 } else { 1.0 };
+            let y = -92.0 + (one - 14) as f32 * 12.0;
+            (
+                vec3(side * (188.0 + fx::chance(one) * 14.0), y, 0.0),
+                if side < 0.0 { 0.0 } else { 3.1 },
+            )
+        }
+    })
+}
+
+/// What stands still.
+fn draw_yard(d: &mut DrawList) {
+    for (id, name) in MAMBA_YARD.into_iter().enumerate() {
+        d.solid(name, Vec3::ZERO)
             .no_shadow()
-            .tag("school", 0);
+            .tag("ground", id as u32);
     }
-    for (id, (x, y, size)) in [
-        (150.0, -210.0, 1.0),
-        (255.0, -150.0, 1.2),
-        (-265.0, -170.0, 1.1),
-        (330.0, -280.0, 1.3),
-        (-370.0, -270.0, 1.2),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let id = id as u32;
-        d.block(vec3(x, y, 24.0 * size), vec3(7.0, 7.0, 48.0 * size), TRUNK)
-            .no_shadow()
-            .tag("tree", id);
-        d.block(
-            vec3(x, y, 52.0 * size),
-            vec3(84.0 * size, 62.0 * size, 9.0),
-            CROWN,
-        )
-        .turn(id as f32)
+    d.solid("mamba_lines", Vec3::ZERO)
         .no_shadow()
-        .tag("tree", id);
-        d.block(
-            vec3(x + 8.0, y, 60.0 * size),
-            vec3(50.0 * size, 40.0 * size, 8.0),
-            CROWN,
-        )
-        .turn(id as f32 + 0.7)
-        .no_shadow()
-        .tag("tree", id);
+        .shine(0.35)
+        .tag("line", 0);
+    for name in HOPSCOTCH {
+        d.solid(name, Vec3::ZERO).no_shadow().tag("line", 1);
+    }
+    for (id, name) in SCHOOL.into_iter().enumerate() {
+        d.solid(name, vec3(-40.0, -262.0, 0.0))
+            .tag("school", id as u32);
+    }
+    for name in TIRES {
+        d.solid(name, vec3(206.0, -72.0, 0.0)).tag("tires", 0);
+    }
+    let stands: [(&'static str, f32, f32, f32, f32); 12] = [
+        ("tank", 122.0, -262.0, 0.0, 1.0),
+        ("climber", -238.0, -128.0, 0.0, 1.05),
+        ("hoop", 172.0, -178.0, 1.9, 1.0),
+        ("jacaranda", -196.0, -196.0, 0.4, 1.05),
+        ("jacaranda", 222.0, -196.0, 2.0, 0.95),
+        ("jacaranda", 70.0, -356.0, 4.0, 1.2),
+        ("thorn_a", 300.0, -132.0, 0.0, 1.0),
+        ("thorn_b", -320.0, -170.0, 1.0, 1.1),
+        ("thorn_a", 400.0, -270.0, 2.2, 1.2),
+        ("thorn_b", -420.0, -300.0, 3.0, 1.2),
+        ("petals", -196.0, -188.0, 0.0, 1.0),
+        ("petals", 222.0, -188.0, 1.5, 0.9),
+    ];
+    for (id, (name, x, y, turn, scale)) in stands.into_iter().enumerate() {
+        d.solid(name, vec3(x, y, 0.0))
+            .turn(turn)
+            .scale(scale)
+            .tag("behind", id as u32);
+    }
+    for tuft in 0..60u32 {
+        let x = (fx::chance(tuft) * 2.0 - 1.0) * 420.0;
+        let y = -360.0 + fx::chance(tuft + 500) * 520.0;
+        if x.abs() > 236.0 || y < -290.0 {
+            d.solid("dry", vec3(x, y, 0.0))
+                .turn(tuft as f32)
+                .scale(0.8 + fx::chance(tuft + 40) * 0.6)
+                .no_shadow()
+                .tag("tuft", tuft);
+        }
     }
 }

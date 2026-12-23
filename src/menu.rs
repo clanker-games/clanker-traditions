@@ -8,9 +8,10 @@ use serde::{Deserialize, Serialize};
 use crate::SEATS;
 use crate::figure::{Arms, Figure};
 use crate::hud::{button, centered, written};
-use crate::look::{CARD, GOLD, INK};
+use crate::look::{CARD, COOL, CORNERS, GOLD, INK, LIGHT, WARM};
 use crate::party::Keys;
 use crate::rounds::CARDS;
+use crate::scenery::{HILL, STAGE};
 
 const QUIET: Color = Color::hex(0xb9c4dc);
 
@@ -76,26 +77,24 @@ impl Menu {
     }
 
     pub fn draw(&self, d: &mut DrawList) {
-        let horizon = Color::hex(0xf4dfc0);
+        let horizon = Color::hex(0xf6e3c2);
         d.clear(horizon);
         d.scene(Camera3::look(vec3(0.0, 150.0, 64.0), vec3(0.0, 0.0, 44.0)))
-            .light(vec3(-0.45, 0.6, 1.1))
+            .light(LIGHT)
             .shadows(260.0)
             .soft()
-            .tint(Color::rgba(255, 214, 150, 44), Color::rgba(56, 84, 170, 40))
-            .sky(Color::hex(0x6d9fdc), horizon);
-        d.block(
-            vec3(0.0, -200.0, -10.0),
-            vec3(1600.0, 800.0, 20.0),
-            Color::hex(0x74a850),
-        )
-        .tag("ground", 0);
+            .baked(CORNERS)
+            .tint(WARM, COOL)
+            .haze(horizon.with_alpha(120), 260.0, 900.0)
+            .sky(Color::hex(0x4f9be8), horizon);
+        draw_stage(self.tick, d);
         for seat in 0..SEATS {
             let beat = self.tick as f32 * 0.09 + seat as f32 * 1.7;
             let up = trig::sin(beat).max(0.0) * 3.5;
             let at = vec3((seat as f32 - 3.5) * 27.0 + 6.0, 34.0, up);
             let mut figure = Figure::new(seat, at, std::f32::consts::FRAC_PI_2);
             figure.arms = if up > 2.2 { Arms::Up } else { Arms::Swing };
+            figure.beat = self.tick;
             figure.draw(d);
         }
         d.end_scene();
@@ -142,6 +141,64 @@ impl Menu {
             y += 6.0;
         }
         button(d, PLAY, "{a} PLAY", true, 2);
+    }
+}
+
+/// The hill and the stage, with a prop from most of the rounds.
+fn draw_stage(tick: u32, d: &mut DrawList) {
+    for (id, name) in HILL.into_iter().enumerate() {
+        d.solid(name, Vec3::ZERO)
+            .no_shadow()
+            .tag("ground", id as u32);
+    }
+    for (id, name) in STAGE.into_iter().enumerate() {
+        d.solid(name, Vec3::ZERO)
+            .no_shadow()
+            .tag("stage", id as u32);
+    }
+    let stands: [(&'static str, f32, f32, f32, f32); 14] = [
+        ("pine_a", -150.0, -60.0, 0.0, 1.0),
+        ("pine_b", -210.0, -110.0, 1.0, 1.1),
+        ("pine_c", -118.0, -120.0, 2.0, 1.0),
+        ("palm", 158.0, -50.0, 0.4, 1.1),
+        ("palm", 214.0, -110.0, 2.0, 1.2),
+        ("banana", 128.0, -100.0, 0.0, 1.4),
+        ("cherry_a", 60.0, -170.0, 0.0, 1.1),
+        ("jacaranda", -40.0, -190.0, 0.0, 1.0),
+        ("goal_pole_0", -136.0, 4.0, 0.0, 0.9),
+        ("goal_pole_1", 140.0, 4.0, 0.0, 0.9),
+        ("taiko", -158.0, 22.0, 0.5, 0.8),
+        ("twigs", 146.0, 40.0, 0.0, 0.7),
+        ("tuft_a", -128.0, 74.0, 0.0, 1.0),
+        ("flower_a", 122.0, 76.0, 0.0, 1.0),
+    ];
+    for (id, (name, x, y, turn, scale)) in stands.into_iter().enumerate() {
+        d.solid(name, vec3(x, y, -3.0))
+            .turn(turn)
+            .scale(scale)
+            .tag("behind", id as u32);
+    }
+    for (id, x) in [-136.0, 2.0].into_iter().enumerate() {
+        let sway = trig::sin(tick as f32 * 0.03 + x) * 0.05;
+        d.solid("garland", vec3(x, 4.0, 76.0))
+            .orient(Turn3::about(vec3(1.0, 0.0, 0.0), sway))
+            .no_shadow()
+            .tag("flags", id as u32);
+    }
+    for (id, (x, z, name)) in [
+        (-190.0, 175.0, "cloud_b"),
+        (60.0, 215.0, "cloud_a"),
+        (330.0, 160.0, "cloud_b"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let drift = (tick as f32 * 0.05 + x + 500.0).rem_euclid(1000.0) - 500.0;
+        d.solid(name, vec3(drift, -520.0, z))
+            .scale(0.6)
+            .no_shadow()
+            .shine(0.5)
+            .tag("cloud", id as u32);
     }
 }
 

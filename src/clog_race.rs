@@ -8,10 +8,12 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::figure::{Arms, Figure, ring};
+use crate::figure::{self, Arms, Figure, ring};
+use crate::fx;
 use crate::hud::{self, Words, written};
-use crate::look::{INK, INK_DARK, PANEL};
+use crate::look::{COOL, CORNERS, INK, INK_DARK, LIGHT, PANEL, WARM};
 use crate::party::{Event, Keys, Party, Phase, Play, mates, team};
+use crate::scenery::{GATE, HOUSE_A, HOUSE_B, STREET};
 use crate::{SEATS, Tuning, steps};
 
 /// The track.
@@ -379,15 +381,20 @@ impl Play for ClogRace {
         let camera = self.camera();
         d.clear(HORIZON);
         d.scene(camera)
-            .light(vec3(-0.45, 0.6, 1.1))
-            .shadows(260.0)
+            .light(LIGHT)
+            .shadows(300.0)
             .soft()
-            .tint(Color::rgba(255, 220, 160, 44), Color::rgba(56, 84, 170, 40))
-            .haze(HORIZON.with_alpha(160), 380.0, 1000.0)
+            .baked(CORNERS)
+            .tint(WARM, COOL)
+            .haze(HORIZON.with_alpha(130), 420.0, 1100.0)
             .sky(SKY, HORIZON);
         self.draw_street(d);
         for side in 0..2 {
             self.draw_team(side, d);
+        }
+        if self.party.phase == Phase::Over {
+            let at = vec3(self.eye + 60.0, 0.0, 30.0);
+            fx::confetti(d, self.party.phase_tick, at, 130.0);
         }
         d.end_scene();
         self.draw_notes(tuning, d);
@@ -417,141 +424,140 @@ impl Play for ClogRace {
 
 const SKY: Color = Color::hex(0x55a8e8);
 const HORIZON: Color = Color::hex(0xe6f0e6);
-const ROAD: Color = Color::hex(0xb7a58a);
-const LANE: Color = Color::hex(0xc4b398);
-const GRASS: Color = Color::hex(0x5fa04c);
-const RED: Color = Color::hex(0xd8322e);
-const PALE: Color = Color::hex(0xf7f4ea);
-const BAMBOO: Color = Color::hex(0xb7a34e);
-const PALM: Color = Color::hex(0x3f8f4a);
-const TRUNK: Color = Color::hex(0x8a6a4a);
-const CLOG: Color = Color::hex(0xd9a05b);
-const STRAPS: Color = Color::hex(0x3a3340);
-const WALL: Color = Color::hex(0xf0dcae);
-const ROOF: Color = Color::hex(0xb5533a);
-const TEAMS: [Color; 2] = [Color::hex(0xd8453a), Color::hex(0x3c6fc8)];
 const LEFT: Color = Color::hex(0x3f8fe0);
 const RIGHT: Color = Color::hex(0xe2533d);
 const HOP: Color = Color::hex(0xf2c230);
 
 impl ClogRace {
     fn draw_street(&self, d: &mut DrawList) {
-        d.block(
-            vec3(LONG / 2.0, -300.0, -12.0),
-            vec3(LONG + 2400.0, 1400.0, 20.0),
-            GRASS,
-        )
-        .tag("grass", 0);
-        d.block(
-            vec3(LONG / 2.0, -6.0, -2.0),
-            vec3(LONG + 900.0, 160.0, 4.0),
-            ROAD,
-        )
-        .tag("road", 0);
+        let near = |x: f32, wide: f32| (x - self.eye - 40.0).abs() < 330.0 + wide;
+        let tick = self.party.tick as f32;
+        for part in -4..13i32 {
+            let x = part as f32 * 160.0;
+            if near(x + 80.0, 180.0) {
+                for (id, name) in STREET.into_iter().enumerate() {
+                    d.solid(name, vec3(x, 0.0, 0.0))
+                        .no_shadow()
+                        .tag("road", id as u32);
+                }
+            }
+        }
         for side in 0..2 {
             let y = Self::lane(side);
-            d.block(
-                vec3(LONG / 2.0, y, -1.8),
-                vec3(LONG + 80.0, 46.0, 4.0),
-                LANE,
-            )
-            .tag("lane", side as u32);
             for (at, &bar) in BARS.iter().enumerate() {
-                let tag = ("bar", (side * 10 + at) as u32);
-                let mine = &self.teams[side];
-                if mine.knocked[at] {
-                    d.block(vec3(bar + 14.0, y, 1.6), vec3(3.0, 40.0, 2.4), RED)
-                        .turn(0.3)
-                        .tag(tag.0, tag.1);
+                if !near(bar, 20.0) {
                     continue;
                 }
-                for piece in 0..5 {
-                    let color = if piece % 2 == 0 { RED } else { PALE };
-                    d.block(
-                        vec3(bar, y - 16.0 + piece as f32 * 8.0, 7.0),
-                        vec3(3.0, 8.0, 3.0),
-                        color,
-                    )
-                    .tag(tag.0, tag.1);
-                }
-                for end in [-1.0f32, 1.0] {
-                    d.block(vec3(bar, y + end * 19.0, 3.5), vec3(3.0, 2.6, 7.0), BAMBOO)
-                        .tag(tag.0, tag.1);
+                let id = (side * 10 + at) as u32;
+                if self.teams[side].knocked[at] {
+                    d.solid("hurdle_down", vec3(bar + 14.0, y, 0.0))
+                        .turn(0.3)
+                        .tag("bar", id);
+                } else {
+                    d.solid("hurdle", vec3(bar, y, 0.0)).tag("bar", id);
                 }
             }
         }
-        // The line at the end, in squares.
-        for square in 0..20 {
-            let (row, spot) = (square / 10, square % 10);
-            let color = if (row + spot) % 2 == 0 { PALE } else { STRAPS };
-            d.block(
-                vec3(
-                    LONG + 24.0 + row as f32 * 7.0,
-                    -68.0 + spot as f32 * 13.0,
-                    0.4,
-                ),
-                vec3(7.0, 13.0, 1.0),
-                color,
-            )
-            .no_shadow()
-            .tag("finish", 0);
+        // The line at the end, in squares, under the arch.
+        if near(LONG + 28.0, 60.0) {
+            for square in 0..22 {
+                let (row, spot) = (square / 11, square % 11);
+                let color = if (row + spot) % 2 == 0 { INK } else { INK_DARK };
+                let (x, y) = (LONG + 24.0 + row as f32 * 7.0, -68.0 + spot as f32 * 12.0);
+                d.block(vec3(x, y, 0.0), vec3(7.0, 12.0, 1.0), color)
+                    .no_shadow()
+                    .tag("finish", 0);
+            }
+            for name in GATE {
+                d.solid(name, vec3(LONG + 44.0, 0.0, 0.0)).tag("finish", 1);
+            }
         }
-        // Bamboo poles down the street, with a string of little flags.
-        let near = |x: f32| (x - self.eye).abs() < 420.0;
-        for post in 0..18 {
-            let x = post as f32 * 90.0 - 90.0;
-            if !near(x) {
+        // Down the street: bamboo poles with flags between, tall banners,
+        // palms, houses and carts, everyone who lives there, and their hens.
+        for post in -3..19i32 {
+            let x = post as f32 * 90.0;
+            if !near(x + 45.0, 130.0) {
                 continue;
             }
-            let id = post as u32;
-            d.block(vec3(x, -92.0, 32.0), vec3(3.4, 3.4, 64.0), BAMBOO)
+            let id = (post + 3) as u32;
+            d.solid("post", vec3(x, -100.0, 0.0))
                 .no_shadow()
                 .tag("post", id);
-            for flag in 0..9 {
-                let along = (flag as f32 + 0.5) / 9.0;
-                let sag = 4.0 * along * (1.0 - along) * 15.0;
-                let sway = trig::sin(self.party.tick as f32 * 0.05 + x + flag as f32 * 0.8) * 1.2;
-                let at = vec3(x + along * 90.0, -92.0 + sway, 58.0 - sag);
-                for (half, color) in [(2.6, RED), (-2.6, PALE)] {
-                    d.block(at + vec3(0.0, 0.0, half), vec3(6.4, 0.8, 5.2), color)
-                        .no_shadow()
-                        .tag("flag", id);
+            let sway = trig::sin(tick * 0.05 + x) * 0.05;
+            d.solid("merah", vec3(x, -100.0, 64.0))
+                .orient(Turn3::about(vec3(1.0, 0.0, 0.0), sway))
+                .no_shadow()
+                .tag("flag", id);
+            let mut stands = |name: &'static str, x: f32, y: f32, turn: f32, scale: f32| {
+                d.solid(name, vec3(x, y, 0.0))
+                    .turn(turn)
+                    .scale(scale)
+                    .no_shadow()
+                    .tag("behind", id);
+            };
+            let own = fx::chance(id);
+            let flap = trig::sin(tick * 0.06 + own * 9.0) * 0.18;
+            stands(
+                ["banner_0", "banner_1", "banner_2"][id as usize % 3],
+                x + 22.0,
+                -112.0,
+                flap,
+                0.92,
+            );
+            stands(
+                "palm",
+                x + 74.0,
+                -186.0 - own * 60.0,
+                own * 6.0,
+                1.15 + own * 0.3,
+            );
+            match id % 3 {
+                0 => HOUSE_A
+                    .map(|name| stands(name, x + 44.0, -182.0, 0.0, 1.0))
+                    .len(),
+                1 => HOUSE_B
+                    .map(|name| stands(name, x + 44.0, -186.0, 0.0, 1.0))
+                    .len(),
+                _ => {
+                    stands("stall", x + 30.0, -124.0, 0.0, 1.05);
+                    stands("banana", x + 58.0, -176.0, own * 6.0, 1.5);
+                    stands("banana", x + 16.0, -196.0, own * 3.0, 1.2);
+                    0
                 }
+            };
+            for bush in 0..3u32 {
+                let y = 88.0 + fx::chance(id * 3 + bush) * 34.0;
+                let x = x + bush as f32 * 30.0;
+                stands(
+                    if bush == 1 { "tuft_a" } else { "hibiscus" },
+                    x,
+                    y,
+                    own * 5.0,
+                    1.0,
+                );
             }
-            if post % 2 == 0 {
-                let foot = vec3(x + 40.0, -190.0 - (post * 23 % 40) as f32, 0.0);
-                d.block(foot + vec3(0.0, 0.0, 36.0), vec3(6.0, 6.0, 72.0), TRUNK)
-                    .no_shadow()
-                    .tag("palm", id);
-                for leaf in 0..6 {
-                    let turn = Turn3::about_z(leaf as f32 * 1.047 + x)
-                        * Turn3::about(vec3(0.0, 1.0, 0.0), 0.5);
-                    let at = foot + vec3(0.0, 0.0, 74.0) + turn.apply(vec3(17.0, 0.0, 0.0));
-                    d.block(at, vec3(36.0, 9.0, 2.0), PALM)
-                        .orient(turn)
-                        .no_shadow()
-                        .tag("palm", id);
-                }
-            } else {
-                let at = vec3(x + 30.0, -170.0, 0.0);
-                d.block(at + vec3(0.0, 0.0, 20.0), vec3(66.0, 44.0, 40.0), WALL)
-                    .no_shadow()
-                    .tag("house", id);
-                for side in [-1.0f32, 1.0] {
-                    d.block(
-                        at + vec3(0.0, side * 14.0, 47.0),
-                        vec3(78.0, 36.0, 4.0),
-                        ROOF,
-                    )
-                    .orient(Turn3::about(vec3(1.0, 0.0, 0.0), -side * 0.6))
-                    .no_shadow()
-                    .tag("house", id);
-                }
-                d.block(at + vec3(-12.0, 22.6, 14.0), vec3(14.0, 1.6, 28.0), ROOF)
-                    .no_shadow()
-                    .tag("house", id);
+            if id % 4 == 1 {
+                let walk = trig::sin(tick * 0.008 + own * 6.0);
+                stands(
+                    "hen",
+                    x + walk * 30.0,
+                    94.0 + own * 14.0,
+                    if trig::cos(tick * 0.008 + own * 6.0) > 0.0 {
+                        0.0
+                    } else {
+                        3.1
+                    },
+                    1.0,
+                );
             }
         }
+        let fans = (0..64u32)
+            .map(|one| {
+                let x = -60.0 + one as f32 * 22.0 + fx::chance(one) * 9.0;
+                (vec3(x, -104.0 - (one % 3) as f32 * 7.0, 0.0), 1.57)
+            })
+            .filter(|(at, _)| near(at.x, 60.0));
+        fx::crowd(d, self.party.tick, self.party.phase == Phase::Over, fans);
     }
 
     /// How far a step has come, from 0 to 1.
@@ -592,7 +598,7 @@ impl ClogRace {
         let at = vec3(middle + (1.5 - place) * STRAP, Self::lane(side), 3.0 + up);
         let mut figure = Figure::new(seat, at, 0.0);
         figure.turn = tilt;
-        figure.shirt = Some(TEAMS[side]);
+        figure.shirt = Some([figure::RED, figure::BLUE][side]);
         figure.arms = if mine.down > 0 {
             Arms::Up
         } else if place == 0.0 {
@@ -620,19 +626,37 @@ impl ClogRace {
             };
             let y = Self::lane(side) + if foot == 0 { -4.6 } else { 4.6 };
             let tag = ("clog", (side * 2 + foot) as u32);
-            d.block(
-                vec3(x, y, 1.6 + up),
-                vec3(MATES as f32 * STRAP + 8.0, 6.4, 3.0),
-                CLOG,
-            )
-            .tag(tag.0, tag.1);
-            for place in 0..MATES {
-                let at = vec3(x + (1.5 - place as f32) * STRAP, y, 3.8 + up);
-                d.block(at, vec3(4.0, 7.0, 2.0), STRAPS).tag(tag.0, tag.1);
+            d.solid(["clog_0", "clog_1"][side], vec3(x, y, up))
+                .tag(tag.0, tag.1);
+            // Both feet of four come down on the street at once.
+            if moved && done > 0.98 && self.party.playing() {
+                let since = self.party.tick.saturating_sub(mine.stepped);
+                let landed = (mine.period * 0.45) as u32;
+                for end in [-1.0f32, 1.0] {
+                    fx::dust(
+                        d,
+                        vec3(x + end * 30.0, y, 0.5),
+                        since.saturating_sub(landed),
+                        (side * 4 + foot * 2) as u32 + u32::from(end > 0.0),
+                        "dust",
+                    );
+                }
             }
         }
         for seat in mates(side) {
-            let figure = self.stand(seat);
+            let mut figure = self.stand(seat);
+            figure.beat = self.party.tick;
+            if self.party.phase == Phase::Over && self.party.winners.contains(&seat) {
+                figure.arms = Arms::Up;
+            }
+            if mine.down > 0 {
+                fx::stars(
+                    d,
+                    figure.place(vec3(0.0, 0.0, 27.0)),
+                    self.party.tick,
+                    seat as u32,
+                );
+            }
             if seat == 0 {
                 ring(d, vec3(figure.feet.x, figure.feet.y, 0.3));
             }

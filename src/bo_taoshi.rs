@@ -8,16 +8,17 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::figure::{Arms, Figure, along, ring, stick, tipped};
+use crate::figure::{Arms, Figure, RED, WHITE, along, ring, tipped};
+use crate::fx;
 use crate::hud::{self, Words};
-use crate::look::INK;
+use crate::look::{COOL, CORNERS, LIGHT, WARM};
 use crate::party::{Event, Keys, Party, Phase, Play, mates, team};
+use crate::scenery::{FIELD, SCHOOL_JP};
 use crate::walker::{RADIUS, Walker, part, turned, two};
 use crate::{SEATS, Tuning, steps};
 
 pub const HALF: Vec2 = vec2(172.0, 78.0);
 const POLE_X: f32 = 100.0;
-const POLE: f32 = 84.0;
 /// As far as anyone climbs.
 const TOP: f32 = 70.0;
 /// A pole that leans this far, 60 degrees, is down: what the real game calls
@@ -512,24 +513,27 @@ impl Play for BoTaoshi {
         let camera = Self::camera();
         d.clear(HORIZON);
         d.scene(camera)
-            .light(vec3(-0.45, 0.55, 1.1))
-            .shadows(330.0)
+            .light(LIGHT)
+            .shadows(340.0)
             .soft()
-            .tint(Color::rgba(255, 220, 160, 44), Color::rgba(56, 84, 170, 44))
-            .haze(HORIZON.with_alpha(150), 640.0, 1200.0)
+            .baked(CORNERS)
+            .tint(WARM, COOL)
+            .haze(HORIZON.with_alpha(110), 700.0, 1300.0)
             .sky(SKY, HORIZON);
         draw_ground(d);
+        let tick = self.party.tick;
+        fx::crowd(d, tick, self.party.phase == Phase::Over, fans());
+        draw_petals(d, tick);
         for (id, pole) in self.poles.iter().enumerate() {
-            let at = |high: f32| along(foot(id).at_height(0.0), pole.tip, high);
-            let tag = ("pole", id as u32);
-            stick(d, at(0.0), at(POLE), 5.0, WOOD, tag);
-            stick(d, at(POLE - 10.0), at(POLE), 6.0, TEAMS[id], tag);
-            stick(d, at(34.0), at(38.0), 5.8, TEAMS[id], tag);
+            d.solid(["goal_pole_0", "goal_pole_1"][id], foot(id).at_height(0.0))
+                .orient(tipped(pole.tip))
+                .tag("pole", id as u32);
         }
         for (seat, me) in self.fighters.iter().enumerate() {
             let mut figure = Figure::new(seat, me.body.pos.at_height(me.body.up), me.body.heading);
-            figure.shirt = Some(TEAMS[team(seat)]);
+            figure.shirt = Some([RED, WHITE][team(seat)]);
             figure.legs = me.body.legs;
+            figure.beat = tick;
             if let Some(pole) = me.on {
                 let tip = self.poles[pole].tip;
                 let turn = tipped(tip) * Turn3::about_z((-me.side).angle());
@@ -546,6 +550,10 @@ impl Play for BoTaoshi {
                 let back = -1.3 * (left * 2.0).min(1.0);
                 figure.turn = figure.turn * Turn3::about(vec3(0.0, 1.0, 0.0), back);
                 figure.arms = Arms::Out;
+                let head = me.body.pos.at_height(me.body.up + 16.0);
+                fx::stars(d, head, tick, seat as u32);
+                let since = steps(tuning.bo_taoshi.stun).saturating_sub(me.body.stun);
+                fx::dust(d, me.body.pos.at_height(1.0), since, seat as u32, "dust");
             } else if me.body.swing > 0 || self.braces(seat) {
                 figure.arms = Arms::Ahead;
                 if self.braces(seat) {
@@ -558,11 +566,21 @@ impl Play for BoTaoshi {
             }
             if self.party.phase == Phase::Over && self.party.winners.contains(&seat) {
                 figure.arms = Arms::Up;
+                if me.on.is_none() {
+                    figure.cheer(tick);
+                }
+            }
+            if me.on.is_none() && me.body.up < 1.0 {
+                let feet = me.body.pos.at_height(0.0);
+                fx::trail(d, feet, me.body.vel, tick, seat as u32, "dust");
             }
             if seat == 0 && me.on.is_none() {
                 ring(d, me.body.pos.at_height(0.0));
             }
             figure.draw(d);
+        }
+        if self.party.phase == Phase::Over {
+            fx::confetti(d, self.party.phase_tick, vec3(0.0, 0.0, 30.0), 160.0);
         }
         d.end_scene();
         let degrees = |id: usize| (self.poles[id].tip.length() * 57.3).min(60.0) as u32;
@@ -595,95 +613,111 @@ impl Play for BoTaoshi {
 
 const SKY: Color = Color::hex(0x62a4e4);
 const HORIZON: Color = Color::hex(0xe9ece2);
-const SAND: Color = Color::hex(0xd9c39a);
-const SAND_TOO: Color = Color::hex(0xcfb78c);
-const GRASS: Color = Color::hex(0x7aa653);
-const WOOD: Color = Color::hex(0xc9a36b);
-const SCHOOL: Color = Color::hex(0xeae4d6);
-const GLASS: Color = Color::hex(0x7fa6c0);
-const TRUNK: Color = Color::hex(0x6b4730);
-const BLOSSOM: Color = Color::hex(0xf0b3c4);
-const TEAMS: [Color; 2] = [Color::hex(0xd8453a), Color::hex(0xf4f1ea)];
 
-fn draw_ground(d: &mut DrawList) {
-    d.block(vec3(0.0, -260.0, -12.0), vec3(1800.0, 1300.0, 20.0), GRASS)
-        .tag("grass", 0);
-    d.block(vec3(0.0, 0.0, -2.0), vec3(430.0, 218.0, 4.0), SAND_TOO)
-        .tag("ground", 0);
-    d.block(
-        vec3(0.0, 0.0, -1.8),
-        vec3(HALF.x * 2.0 + 14.0, HALF.y * 2.0 + 14.0, 4.0),
-        SAND,
-    )
-    .tag("ground", 1);
-    for side in [-1.0f32, 1.0] {
-        let line = |at: Vec3, size: Vec3, d: &mut DrawList| {
-            d.block(at, size, INK).no_shadow().tag("line", 0);
-        };
-        line(
-            vec3(0.0, side * (HALF.y + 6.0), 0.4),
-            vec3(HALF.x * 2.0 + 14.0, 2.6, 4.0),
-            d,
-        );
-        line(
-            vec3(side * (HALF.x + 6.0), 0.0, 0.4),
-            vec3(2.6, HALF.y * 2.0 + 14.0, 4.0),
-            d,
-        );
-        // A square of chalk round each pole.
-        for edge in [-1.0f32, 1.0] {
-            line(
-                vec3(side * POLE_X, edge * 34.0, 0.3),
-                vec3(70.0, 2.0, 4.0),
-                d,
-            );
-            line(
-                vec3(side * POLE_X + edge * 34.0, 0.0, 0.3),
-                vec3(2.0, 70.0, 4.0),
-                d,
-            );
+/// The rest of the school, under the awnings and along the lines.
+fn fans() -> impl Iterator<Item = (Vec3, f32)> {
+    (0..40u32).map(|one| {
+        let own = fx::chance(one);
+        if one < 24 {
+            let side = if one % 2 == 0 { -1.0 } else { 1.0 };
+            let x = side * (24.0 + (one / 2) as f32 * 14.5 + own * 5.0);
+            (vec3(x, -128.0 - (one % 3) as f32 * 9.0, 0.0), 1.57)
+        } else {
+            let side = if one % 2 == 0 { -1.0 } else { 1.0 };
+            let y = -96.0 + ((one - 24) / 2) as f32 * 18.0;
+            let turn = if side < 0.0 {
+                0.0
+            } else {
+                std::f32::consts::PI
+            };
+            (vec3(side * (208.0 + own * 12.0), y, 0.0), turn)
         }
+    })
+}
+
+/// Petals come down off the trees and go across the field.
+fn draw_petals(d: &mut DrawList, tick: u32) {
+    for petal in 0..46u32 {
+        let life = 420.0 + fx::chance(petal) * 260.0;
+        let age = (tick as f32 + petal as f32 * 37.0) / life;
+        let share = age.fract();
+        let own = petal + age as u32 * 46;
+        let x = (fx::chance(own) * 2.0 - 1.0) * 270.0 + share * 60.0;
+        let y = -190.0 + fx::chance(own + 200) * 300.0;
+        let sway = trig::sin(tick as f32 * 0.05 + petal as f32);
+        d.solid("petal", vec3(x + sway * 5.0, y, 74.0 * (1.0 - share) + 0.4))
+            .orient(Turn3::about_z(sway + petal as f32) * Turn3::about(vec3(1.0, 0.0, 0.0), sway))
+            .scale(1.5)
+            .no_shadow()
+            .tag("petal", petal);
     }
-    d.block(vec3(0.0, 0.0, 0.3), vec3(2.0, HALF.y * 2.0, 4.0), INK)
-        .no_shadow()
-        .tag("line", 1);
-    // The school behind the field, and cherry trees.
-    d.block(vec3(0.0, -300.0, 38.0), vec3(420.0, 56.0, 76.0), SCHOOL)
-        .no_shadow()
-        .tag("school", 0);
-    for pane in 0..24 {
-        let (row, spot) = (pane / 12, pane % 12);
-        d.block(
-            vec3(
-                -192.0 + spot as f32 * 35.0,
-                -271.5,
-                24.0 + row as f32 * 32.0,
-            ),
-            vec3(24.0, 2.0, 16.0),
-            GLASS,
-        )
-        .no_shadow()
-        .tag("school", 0);
+}
+
+/// What stands still.
+fn draw_ground(d: &mut DrawList) {
+    for (id, name) in FIELD.into_iter().enumerate() {
+        d.solid(name, Vec3::ZERO)
+            .no_shadow()
+            .tag("ground", id as u32);
     }
-    for tree in 0..10u32 {
+    d.solid("field_lines", Vec3::ZERO)
+        .no_shadow()
+        .shine(0.35)
+        .tag("line", 0);
+    for (id, name) in SCHOOL_JP.into_iter().enumerate() {
+        d.solid(name, vec3(0.0, -330.0, 0.0))
+            .no_shadow()
+            .tag("school", id as u32);
+    }
+    for tree in 0..12u32 {
         let side = if tree.is_multiple_of(2) { -1.0 } else { 1.0 };
         let at = vec3(
-            side * (60.0 + tree as f32 * 32.0),
-            -190.0 - (tree * 37 % 40) as f32,
+            side * (76.0 + tree as f32 * 27.0),
+            -206.0 - (tree * 37 % 40) as f32,
             0.0,
         );
-        d.block(at + vec3(0.0, 0.0, 12.0), vec3(6.0, 6.0, 24.0), TRUNK)
+        d.solid(["cherry_a", "cherry_b"][tree as usize / 2 % 2], at)
+            .turn(tree as f32)
+            .scale(0.95 + fx::chance(tree) * 0.2)
             .no_shadow()
             .tag("tree", tree);
-        for (off, size) in [
-            (vec3(0.0, 0.0, 36.0), 34.0),
-            (vec3(14.0, 6.0, 30.0), 22.0),
-            (vec3(-13.0, 4.0, 33.0), 24.0),
-        ] {
-            d.block(at + off, vec3(size, size, size * 0.8), BLOSSOM)
-                .turn(tree as f32 + size)
-                .no_shadow()
-                .tag("tree", tree);
-        }
+        d.solid("fallen", at + vec3(4.0, 8.0, 0.0))
+            .turn(tree as f32)
+            .no_shadow()
+            .tag("tree", tree);
+    }
+    for (id, (name, x, y, turn)) in [
+        ("tent_0", -150.0, -150.0, 0.0),
+        ("tent_1", -66.0, -154.0, 0.0),
+        ("tent_1", 66.0, -154.0, 0.0),
+        ("tent_0", 150.0, -150.0, 0.0),
+        ("taiko", 0.0, -140.0, 0.0),
+        ("mast", -210.0, -120.0, 0.0),
+        ("mast", -40.0, -170.0, 0.0),
+        ("mast", 130.0, -176.0, 0.0),
+        ("mast", 238.0, -116.0, 0.0),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        d.solid(name, vec3(x, y, 0.0))
+            .turn(turn)
+            .tag("behind", id as u32);
+    }
+    // Lines of flags from mast to mast.
+    for (id, (from, to)) in [
+        (vec2(-210.0, -120.0), vec2(-40.0, -170.0)),
+        (vec2(-40.0, -170.0), vec2(130.0, -176.0)),
+        (vec2(130.0, -176.0), vec2(238.0, -116.0)),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let way = to - from;
+        d.solid("flags_jp", from.at_height(73.0))
+            .turn(way.angle())
+            .scale(way.length() / 170.0)
+            .no_shadow()
+            .tag("flags", id as u32);
     }
 }

@@ -20,6 +20,11 @@ v0.3, dated today, and commits nothing. -->
 - Burning ball: two teams with sticks, and the ball is on fire. It lights the ground and burns it away. One goal wins.
 - The barrel: eight on the lid of a hanging barrel full of sweets, with a club each. Knock out the planks under the others.
 
+## Looks
+
+- Every round has a new look: eight wooden toys, each with a hat of its own, and a place for each game, from a river in the north woods to a Danish square in the snow.
+- Splashes, dust, sparks and confetti, and a crowd that jumps when somebody wins.
+
 ## Interface
 
 - A pick screen opens the game: every round, the real game behind it, and the buttons. Start goes back to it from any round.

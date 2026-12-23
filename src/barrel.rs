@@ -9,9 +9,11 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::figure::{Arms, Figure, stick, tipped};
+use crate::fx;
 use crate::hud::{self, Words, ordinal};
-use crate::look::COLORS;
+use crate::look::{COLORS, COOL, CORNERS, LIGHT, WARM};
 use crate::party::{Event, Keys, Party, Phase, Play};
+use crate::scenery::{HOOPS, INSIDE, TOWN_0, TOWN_1, TOWN_2, TOWN_3, TOWN_4, TOWN_SQUARE};
 use crate::walker::{RADIUS, Walker, part, two};
 use crate::{SEATS, Tuning, steps};
 
@@ -426,16 +428,20 @@ impl Play for Barrel {
         let camera = Self::camera();
         d.clear(HORIZON);
         d.scene(camera)
-            .light(vec3(-0.4, 0.5, 1.2))
-            .shadows(300.0)
+            .light(LIGHT)
+            .shadows(320.0)
             .soft()
-            .tint(Color::rgba(255, 224, 176, 40), Color::rgba(64, 86, 170, 50))
-            .haze(HORIZON.with_alpha(170), 480.0, 900.0)
+            .baked(CORNERS)
+            .tint(WARM, COOL)
+            .haze(HORIZON.with_alpha(150), 430.0, 820.0)
             .sky(SKY, HORIZON);
         self.draw_square(d);
         self.draw_barrel(d);
         for seat in 0..SEATS {
             self.draw_player(seat, tuning, d);
+        }
+        if self.party.phase == Phase::Over {
+            fx::confetti(d, self.party.phase_tick, vec3(0.0, 0.0, 30.0), 120.0);
         }
         d.end_scene();
         let me = &self.players[0];
@@ -459,228 +465,103 @@ impl Play for Barrel {
 
 const SKY: Color = Color::hex(0x86a9d4);
 const HORIZON: Color = Color::hex(0xdfe6ee);
-const SNOW: Color = Color::hex(0xe8eef4);
-const COBBLE: Color = Color::hex(0xb9bcc6);
-const OAK: Color = Color::hex(0xd0a064);
-const OAK_TOO: Color = Color::hex(0xc4935a);
-const WORN: Color = Color::hex(0xb58750);
-const SPLIT: Color = Color::hex(0x8f6236);
-const STAVE: Color = Color::hex(0xa8743f);
-const STAVE_TOO: Color = Color::hex(0x9a6938);
-const HOOP: Color = Color::hex(0x4c5262);
-const INSIDE: Color = Color::hex(0x3a2417);
-const ROPES: Color = Color::hex(0xd9c08c);
-const CLUB: Color = Color::hex(0x7a4a2a);
-const BEAM: Color = Color::hex(0x6b4730);
-const FRAME: Color = Color::hex(0x5a3a2c);
-const SWEETS: [Color; 5] = [
-    Color::hex(0xe8483d),
-    Color::hex(0xf7d23e),
-    Color::hex(0x4fbf6a),
-    Color::hex(0xf28ac0),
-    Color::hex(0x55a6f0),
-];
-const HOUSES: [Color; 5] = [
-    Color::hex(0xd9a441),
-    Color::hex(0xb8503e),
-    Color::hex(0x6f93b0),
-    Color::hex(0xe0d3b4),
-    Color::hex(0x7f9a6a),
-];
+const ROPES: Color = Color::hex(0xd9b67a);
+const SWEETS: [&str; 5] = ["sweet_0", "sweet_1", "sweet_2", "sweet_3", "sweet_4"];
+const PLANKS: [&str; 3] = ["plank_0", "plank_1", "plank_2"];
 
 impl Barrel {
     fn draw_square(&self, d: &mut DrawList) {
-        d.block(
-            vec3(0.0, -100.0, -DROP - 10.0),
-            vec3(1800.0, 1400.0, 20.0),
-            SNOW,
-        )
-        .tag("snow", 0);
-        d.block(
-            vec3(0.0, -10.0, -DROP - 0.5),
-            vec3(420.0, 330.0, 3.0),
-            COBBLE,
-        )
-        .tag("square", 0);
-        for (id, &color) in HOUSES.iter().cycle().take(9).enumerate() {
-            let x = (id as f32 - 4.0) * 92.0;
-            let tall = 116.0 + (id * 37 % 4) as f32 * 14.0;
-            let at = vec3(x, -290.0, -DROP + tall / 2.0);
-            let id = id as u32;
-            d.block(at, vec3(86.0, 70.0, tall), color)
-                .no_shadow()
-                .tag("house", id);
-            for side in [-1.0f32, 1.0] {
-                d.block(
-                    vec3(x, -290.0 + side * 20.0, -DROP + tall + 16.0),
-                    vec3(92.0, 56.0, 6.0),
-                    SNOW,
-                )
-                .orient(Turn3::about(vec3(1.0, 0.0, 0.0), -side * 0.75))
-                .no_shadow()
-                .tag("house", id);
-                d.block(
-                    vec3(x + side * 40.0, -254.0, -DROP + tall / 2.0),
-                    vec3(4.0, 2.0, tall),
-                    FRAME,
-                )
-                .no_shadow()
-                .tag("house", id);
-            }
-            for pane in 0..6 {
-                let (row, spot) = (pane / 3, pane % 3);
-                d.block(
-                    vec3(
-                        x + (spot as f32 - 1.0) * 24.0,
-                        -254.0,
-                        -DROP + 40.0 + row as f32 * 40.0,
-                    ),
-                    vec3(13.0, 2.0, 19.0),
-                    FRAME,
-                )
-                .no_shadow()
-                .tag("house", id);
-            }
-        }
+        draw_town(d);
+        let tick = self.party.tick;
         // People round the square, in whatever they dressed up in.
-        for one in 0..34u32 {
-            let angle = one as f32 / 34.0 * std::f32::consts::TAU;
+        let fans = (0..40u32).map(|one| {
+            let angle = one as f32 / 40.0 * std::f32::consts::TAU;
             let (sin, cos) = trig::sin_cos(angle);
             let at = vec3(
                 cos * (212.0 + (one * 17 % 23) as f32),
                 sin * 172.0 - 16.0,
                 -DROP,
             );
-            let color = SWEETS[one as usize * 3 % 5];
-            let bob = trig::sin(self.party.tick as f32 * 0.12 + one as f32 * 1.3).max(0.0) * 4.0;
-            let up = vec3(0.0, 0.0, bob);
-            d.block(at + up + vec3(0.0, 0.0, 7.0), vec3(9.0, 7.0, 14.0), color)
-                .tag("crowd", one);
-            d.block(
-                at + up + vec3(0.0, 0.0, 17.0),
-                vec3(7.0, 7.0, 6.0),
-                crate::look::SKIN,
-            )
-            .tag("crowd", one);
-            d.block(
-                at + up + vec3(0.0, 0.0, 22.0),
-                vec3(5.0, 5.0, 5.0),
-                SWEETS[one as usize % 5],
-            )
-            .turn(0.8)
-            .tag("crowd", one);
-        }
+            (at, angle + std::f32::consts::PI)
+        });
+        fx::crowd(d, tick, self.party.phase == Phase::Over, fans);
         // The sweets that have come down lie under the barrel.
         let gone = (self.planks.iter())
-            .filter(|plank| matches!(plank, Plank::Gone(since) if self.party.tick > since + 50))
+            .filter(|plank| matches!(plank, Plank::Gone(since) if tick > since + 50))
             .count() as u32;
         for sweet in 0..(gone * 3).min(150) {
             let angle = sweet as f32 * 2.4;
             let (sin, cos) = trig::sin_cos(angle % std::f32::consts::TAU);
             let far = 10.0 + (sweet as f32).sqrt() * 11.0;
-            d.block(
-                vec3(cos * far, sin * far + 30.0, -DROP + 3.0),
-                vec3(6.0, 4.0, 4.0),
+            d.solid(
                 SWEETS[sweet as usize % 5],
+                vec3(cos * far, sin * far + 30.0, -DROP + 3.0),
             )
             .turn(angle % 3.0)
             .no_shadow()
             .tag("sweet", sweet);
         }
+        // Snow, a little of it.
+        for flake in 0..60u32 {
+            let life = 380.0 + fx::chance(flake) * 200.0;
+            let age = (tick as f32 + flake as f32 * 31.0) / life;
+            let (share, own) = (age.fract(), flake + age as u32 * 60);
+            let x = (fx::chance(own) * 2.0 - 1.0) * 260.0;
+            let y = -230.0 + fx::chance(own + 200) * 380.0;
+            let sway = trig::sin(tick as f32 * 0.03 + flake as f32) * 8.0;
+            d.solid("puff", vec3(x + sway, y, 90.0 - share * 230.0))
+                .scale(0.8 + fx::chance(flake + 7) * 0.7)
+                .no_shadow()
+                .tag("flake", flake);
+        }
     }
 
     fn draw_barrel(&self, d: &mut DrawList) {
         let turn = tipped(self.tip);
-        let staves = 22;
-        for stave in 0..staves {
-            let angle = stave as f32 / staves as f32 * std::f32::consts::TAU;
-            let way = Vec2::from_angle(angle);
-            let color = if stave % 2 == 0 { STAVE } else { STAVE_TOO };
-            let around = turn * Turn3::about_z(angle);
-            // Wider in the middle, as a barrel is.
-            for (out, up, high) in [(1.0, -16.0, 30.0), (5.0, -46.0, 32.0), (1.0, -76.0, 30.0)] {
-                d.block(
-                    self.on_lid(way * (LID + out), up),
-                    vec3(7.0, 31.0, high),
-                    color,
-                )
-                .orient(around)
-                .tag("barrel", stave as u32);
-            }
-            for up in [-6.0, -31.0, -61.0, -86.0] {
-                let out = if up == -6.0 || up == -86.0 { 3.6 } else { 6.6 };
-                d.block(
-                    self.on_lid(way * (LID + out), up),
-                    vec3(5.0, 31.6, 6.0),
-                    HOOP,
-                )
-                .orient(around)
+        let middle = self.on_lid(Vec2::ZERO, 0.0);
+        d.solid("staves", middle).orient(turn).tag("barrel", 0);
+        for name in HOOPS {
+            d.solid(name, middle)
+                .orient(turn)
                 .no_shadow()
-                .tag("hoop", stave as u32);
-            }
+                .tag("hoop", 0);
         }
-        // The dark inside, with the sweets in it.
-        for (wide, deep) in [(LID * 1.9, LID * 0.9), (LID * 1.35, LID * 1.55)] {
-            d.block(
-                self.on_lid(Vec2::ZERO, -70.0),
-                vec3(wide, deep, 4.0),
-                INSIDE,
-            )
-            .orient(turn)
-            .no_shadow()
-            .tag("inside", 0);
-        }
-        for sweet in 0..44u32 {
-            let angle = sweet as f32 * 2.4;
-            let far = (sweet as f32 / 44.0).sqrt() * LID * 0.84;
-            let at = Vec2::from_angle(angle % std::f32::consts::TAU) * far;
-            d.block(
-                self.on_lid(at, -64.0),
-                vec3(9.0, 6.0, 6.0),
-                SWEETS[sweet as usize % 5],
-            )
-            .orient(turn * Turn3::about_z(angle % 3.0))
-            .no_shadow()
-            .tag("inside", sweet);
+        for name in INSIDE {
+            d.solid(name, middle)
+                .orient(turn)
+                .no_shadow()
+                .tag("inside", 0);
         }
         for (id, plank) in self.planks.iter().enumerate() {
             let at = middle_of(id);
-            let color = if (id / ACROSS + id % ACROSS).is_multiple_of(2) {
-                OAK
-            } else {
-                OAK_TOO
-            };
-            let size = vec3(PLANK.x - 0.7, PLANK.y - 0.7, 5.0);
+            let half_way = Turn3::about_z(std::f32::consts::PI);
+            let tone = (id / ACROSS * 5 + id % ACROSS * 7) % 3;
             let id = id as u32;
+            // Some lie the other way round, so that no two look the same.
+            let laid = if id.is_multiple_of(2) {
+                turn
+            } else {
+                turn * half_way
+            };
             match *plank {
                 Plank::None => {}
-                Plank::There(0) => {
-                    d.block(self.on_lid(at, -2.5), size, color)
-                        .orient(turn)
-                        .tag("plank", id);
-                }
                 Plank::There(worn) if worn < SPLIT_AT => {
-                    let split = self.on_lid(at, 0.0);
-                    d.block(self.on_lid(at, -2.5), size, WORN)
-                        .orient(turn)
-                        .tag("plank", id);
-                    d.block(split, vec3(1.6, size.y - 2.0, 0.6), INSIDE)
-                        .orient(turn * Turn3::about_z(0.5))
-                        .no_shadow()
+                    let name = match worn {
+                        0 => PLANKS[tone],
+                        1 => "plank_worn",
+                        _ => "plank_bad",
+                    };
+                    d.solid(name, self.on_lid(at, 0.0))
+                        .orient(laid)
                         .tag("plank", id);
                 }
                 Plank::There(_) => {
                     // In two, each half sagging to the break.
-                    for side in [-1.0f32, 1.0] {
-                        let sag = Turn3::about(vec3(0.0, 1.0, 0.0), side * 0.16);
-                        let half = at + vec2(side * PLANK.x * 0.25, 0.0);
-                        d.block(
-                            self.on_lid(half, -3.6),
-                            vec3(PLANK.x * 0.5 - 1.6, size.y, 4.4),
-                            SPLIT,
-                        )
-                        .orient(turn * sag)
-                        .tag("plank", id);
+                    for (side, own) in [(1.0f32, Turn3::NONE), (-1.0, half_way)] {
+                        let sag = Turn3::about(vec3(0.0, 1.0, 0.0), side * 0.17);
+                        d.solid("plank_half", self.on_lid(at + vec2(side * 0.6, 0.0), -2.6))
+                            .orient(turn * sag * own)
+                            .tag("plank", id);
                     }
                 }
                 Plank::Gone(since) => {
@@ -689,19 +570,23 @@ impl Barrel {
                     if ago > 1.1 {
                         continue;
                     }
-                    for bit in 0..6u32 {
+                    for bit in 0..8u32 {
                         let (sin, cos) =
                             trig::sin_cos((id * 7 + bit * 11) as f32 % std::f32::consts::TAU);
                         let speed = 18.0 + (bit * 13 % 7) as f32 * 7.0;
                         let up = (95.0 + (bit * 5 % 4) as f32 * 22.0) * ago - 230.0 * ago * ago;
                         let off = at + vec2(cos, sin) * (speed * ago);
-                        let color = if bit < 2 {
-                            OAK
+                        let (name, size) = if bit < 3 {
+                            ("plank_half", 0.45)
                         } else {
-                            SWEETS[(id + bit) as usize % 5]
+                            (SWEETS[(id + bit) as usize % 5], 1.0)
                         };
-                        d.block(self.on_lid(off, up), vec3(5.0, 3.6, 3.6), color)
-                            .orient(Turn3::about_z(ago * 9.0 + bit as f32))
+                        d.solid(name, self.on_lid(off, up))
+                            .orient(
+                                Turn3::about_z(ago * 9.0 + bit as f32)
+                                    * Turn3::about(vec3(1.0, 0.0, 0.0), ago * 7.0 + bit as f32),
+                            )
+                            .scale(size)
                             .no_shadow()
                             .tag("bit", id * 8 + bit);
                     }
@@ -714,16 +599,11 @@ impl Barrel {
             // None of them in front, where they would hide somebody.
             let way = Vec2::from_angle(angle);
             let end = self.on_lid(way * (LID + 4.0), -4.0);
-            stick(d, end, hook, 2.0, ROPES, ("rope", rope as u32));
+            stick(d, end, hook, 2.4, ROPES, ("rope", rope as u32));
         }
-        stick(
-            d,
-            hook + vec3(-420.0, 0.0, 8.0),
-            hook + vec3(420.0, 0.0, 8.0),
-            12.0,
-            BEAM,
-            ("beam", 0),
-        );
+        for side in [-150.0, 150.0] {
+            d.solid("bough", hook + vec3(side, 0.0, 8.0)).tag("beam", 0);
+        }
     }
 
     fn draw_player(&self, seat: usize, tuning: &Tuning, d: &mut DrawList) {
@@ -733,6 +613,7 @@ impl Barrel {
         let mut figure = Figure::new(seat, feet, me.heading);
         figure.turn = turn * Turn3::about_z(me.heading);
         figure.legs = me.legs;
+        figure.beat = self.party.tick;
         if let Some((since, through)) = self.fell[seat] {
             let ago = self.party.tick.saturating_sub(since) as f32 * DT;
             let down = 60.0 * ago + 210.0 * ago * ago;
@@ -783,12 +664,72 @@ impl Barrel {
         } else {
             -0.55
         };
-        let (sin, cos) = trig::sin_cos(lift);
-        let hand = figure.place(vec3(6.5, 3.0, 11.0));
-        let grip = figure.place(vec3(6.5 + cos * 8.0, 3.0, 11.0 + sin * 8.0));
-        let end = figure.place(vec3(6.5 + cos * 17.0, 3.0, 11.0 + sin * 17.0));
-        stick(d, hand, grip, 2.2, CLUB, ("club", seat as u32));
-        stick(d, grip, end, 4.4, CLUB, ("club", seat as u32));
+        figure.solid(
+            d,
+            "club",
+            vec3(6.5, 3.0, 11.0),
+            Turn3::about(vec3(0.0, 1.0, 0.0), -lift),
+        );
+        let struck = me.swing > 0 && swung >= steps(LANDS) as f32;
+        if struck {
+            let at = self.on_lid(me.pos + me.facing() * 20.0, 1.0);
+            let since = (swung - steps(LANDS) as f32) as u32;
+            fx::dust(d, at, since, seat as u32, "dust");
+        }
+        if me.stun > 0 {
+            fx::stars(
+                d,
+                figure.place(vec3(0.0, 0.0, 27.0)),
+                self.party.tick,
+                seat as u32,
+            );
+        }
         let _ = tuning;
+    }
+}
+
+/// What stands still: the square, its houses and what is put out for the day.
+fn draw_town(d: &mut DrawList) {
+    let low = vec3(0.0, 0.0, -DROP);
+    for (id, name) in TOWN_SQUARE.into_iter().enumerate() {
+        d.solid(name, low).no_shadow().tag("snow", id as u32);
+    }
+    let row: [&[&'static str]; 5] = [&TOWN_0, &TOWN_1, &TOWN_2, &TOWN_3, &TOWN_4];
+    for id in 0..9u32 {
+        let x = (id as f32 - 4.0) * 90.0;
+        for &name in row[id as usize * 2 % 5] {
+            d.solid(name, low + vec3(x, -290.0, 0.0))
+                .no_shadow()
+                .tag("house", id);
+        }
+    }
+    for (id, (name, x, y, turn, scale)) in [
+        ("lamp_post", -176.0, -196.0, 0.0, 1.0),
+        ("lamp_post", 176.0, -196.0, 0.0, 1.0),
+        ("twigs", -108.0, -214.0, 0.0, 1.2),
+        ("twigs", 108.0, -214.0, 1.0, 1.2),
+        ("bale", -246.0, -120.0, 0.7, 1.0),
+        ("bale", -262.0, -92.0, 1.2, 1.0),
+        ("bale", 250.0, -112.0, -0.6, 1.0),
+        ("bale", 266.0, -84.0, -1.1, 1.0),
+        ("pine_c", -300.0, -170.0, 0.0, 0.9),
+        ("pine_c", 304.0, -170.0, 1.0, 0.9),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        d.solid(name, low + vec3(x, y, 0.0))
+            .turn(turn)
+            .scale(scale)
+            .tag("behind", id as u32);
+    }
+    // Flags across the front of the houses.
+    for part in 0..6u32 {
+        d.solid(
+            "flags_dk",
+            low + vec3(-330.0 + part as f32 * 110.0, -236.0, 84.0),
+        )
+        .no_shadow()
+        .tag("flags", part);
     }
 }
