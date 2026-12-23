@@ -12,7 +12,10 @@ v0.3, dated today, and commits nothing. -->
 ## Gameplay
 
 - Logrolling, the first round: eight on one log, the river turns it, and the last one dry wins.
+- Haka pei: eight banana-trunk sleds race down a volcano with no brakes. Lean, hop the gullies, and go the farthest.
 
 ## Interface
+
+- A pick screen opens the game: every round, the real game behind it, and the buttons. Start goes back to it from any round.
 
 ## Fixes

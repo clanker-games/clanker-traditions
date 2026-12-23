@@ -1,5 +1,5 @@
-//! The game: its assets folder is its asset list, the log looks as it is, and
-//! every frame can be drawn by the GPU.
+//! The game: its assets folder is its asset list, the log looks as it is, the
+//! pick screen starts every round, and every frame can be drawn by the GPU.
 
 use std::path::Path;
 
@@ -7,7 +7,28 @@ use engine::assets::{Assets, check_folder};
 use engine::parts::check_gpu;
 use engine::prelude::*;
 use traditions::logrolling::{LOG_LENGTH, LOG_RADIUS};
-use traditions::{SEATS, Tuning, World};
+use traditions::rounds::{CARDS, Round};
+use traditions::{SEATS, Screen, Tuning, World};
+
+fn begun(id: &str, seed: u64) -> World {
+    let start = id.to_string();
+    World::new(
+        seed,
+        Tuning {
+            start,
+            ..Tuning::default()
+        },
+    )
+}
+
+fn tagged(world: &World, kind: &str) -> usize {
+    let mut list = DrawList::new();
+    world.draw(&mut list);
+    list.commands()
+        .iter()
+        .filter(|command| command.tag.is_some_and(|tag| tag.kind == kind))
+        .count()
+}
 
 #[test]
 fn the_assets_folder_is_the_asset_list_and_it_loads() {
@@ -34,10 +55,12 @@ fn the_log_s_mesh_is_its_body() {
 /// Every player on the log is drawn, and the person's own has the ring.
 #[test]
 fn everyone_is_in_view_when_a_fall_begins() {
-    let world = World::new(1, Tuning::default());
-    let camera = world.camera();
-    for roller in &world.round.rollers {
-        let at = camera
+    let world = begun("logrolling", 1);
+    let Some(Round::Logrolling(round)) = world.round() else {
+        panic!("not logrolling");
+    };
+    for roller in &round.rollers {
+        let at = traditions::look::camera()
             .project(roller.pos, World::CANVAS_SIZE)
             .expect("in front of the camera");
         assert!(
@@ -45,32 +68,116 @@ fn everyone_is_in_view_when_a_fall_begins() {
             "{at:?}"
         );
     }
-    let mut list = DrawList::new();
-    world.draw(&mut list);
-    let tagged = |kind| {
-        list.commands()
-            .iter()
-            .filter(|command| command.tag.is_some_and(|tag| tag.kind == kind))
-            .count()
-    };
-    assert_eq!(tagged("ring"), 1);
-    assert!(tagged("roller") >= 8 * SEATS);
+    assert_eq!(tagged(&world, "ring"), 1);
+    assert!(tagged(&world, "roller") >= 8 * SEATS);
 }
 
-/// A game in 3D is drawn by the GPU in its window: the drum, the log, going in,
-/// the end of the fall and the next one.
+/// The person can see where they are as every other round begins.
 #[test]
-fn every_frame_with_a_scene_is_drawn_on_the_gpu() {
-    let script = Script::parse_inline("wait:120 right:240 wait:120 a:10 wait:100 up:300 wait:60")
-        .expect("a valid script");
-    let run = Run::<World>::new(1, Tuning::default(), script);
-    let mut runner = run.runner();
-    for frame in (0..=run.end()).step_by(3) {
-        runner.run_to(frame);
+fn you_are_in_view_when_a_round_begins() {
+    for card in &CARDS[1..] {
+        let world = begun(card.id, 1);
+        let seen = engine::seen(&world);
+        let me = seen
+            .tag("player", 0)
+            .unwrap_or_else(|| panic!("{}: you are not drawn", card.id));
+        assert!(me.seen > 40 && me.off < 0.1, "{}: {me:?}", card.id);
+        assert!(tagged(&world, "ring") >= 1, "{}: no ring", card.id);
+        assert!(tagged(&world, "you") >= 1, "{}: no name", card.id);
+    }
+}
+
+/// Down the list and back to the top, and `a` plays what is chosen; `start`
+/// comes back to it.
+#[test]
+fn the_pick_screen_starts_every_round() {
+    for (at, card) in CARDS.iter().enumerate() {
+        let mut world = World::new(3, Tuning::default());
+        let press = |input: Input, world: &mut World| {
+            world.step(&input, &mut Vec::new());
+            world.step(&Input::NONE, &mut Vec::new());
+        };
+        let (down, a, start) = (
+            Input {
+                down: true,
+                ..Input::NONE
+            },
+            Input {
+                a: true,
+                ..Input::NONE
+            },
+            Input {
+                start: true,
+                ..Input::NONE
+            },
+        );
+        for _ in 0..at {
+            press(down, &mut world);
+        }
+        press(a, &mut world);
+        assert!(world.round().is_some());
+        assert_eq!(world.card, at, "{}", card.id);
+        press(start, &mut world);
+        let Screen::Menu(menu) = &world.screen else {
+            panic!("{}: `start` did not leave it", card.id);
+        };
+        assert_eq!(menu.chosen, at);
+    }
+}
+
+/// What the pick screen says fits its card, and the hints fit the canvas.
+#[test]
+fn the_words_fit() {
+    for card in &CARDS {
+        let lines: usize = [card.from, card.how, card.truth, card.buttons]
+            .iter()
+            .map(|text| traditions::menu::wrapped(text, 46).len())
+            .sum();
+        assert!(lines <= 12, "{}: {lines} lines", card.id);
+        let world = begun(card.id, 2);
         let mut list = DrawList::new();
-        runner.state().draw(&mut list);
-        if let Err(why) = check_gpu::<World>(&list) {
-            panic!("frame {frame}: {why}");
+        world.draw(&mut list);
+        for command in list.commands() {
+            if let Op::Text { text, pos, .. } = &command.op {
+                let wide = buttons::shown_len(text) as f32 * 8.0;
+                assert!(
+                    pos.x >= 0.0 && pos.x + wide <= 640.0,
+                    "{}: {text:?} at {pos:?}",
+                    card.id
+                );
+            }
         }
     }
+}
+
+/// A game in 3D is drawn by the GPU in its window: the pick screen, and every
+/// round from its drum through a go.
+#[test]
+fn every_frame_with_a_scene_is_drawn_on_the_gpu() {
+    let mut starts = vec!["menu"];
+    starts.extend(CARDS.iter().map(|card| card.id));
+    std::thread::scope(|scope| {
+        for start in starts {
+            scope.spawn(move || {
+                let mut world = begun(start, 1);
+                let script = Script::parse_inline(
+                    "wait:120 right+a:200 up:200 left+a:200 down+b:200 a:5 wait:600",
+                )
+                .expect("a valid script");
+                if start == "menu" {
+                    world.step(&Input::NONE, &mut Vec::new());
+                }
+                let run = Run::<World>::new(1, world.tuning.clone(), script);
+                let mut runner = run.runner();
+                for frame in (0..=run.end()).step_by(7) {
+                    runner.run_to(frame);
+                    let mut list = DrawList::new();
+                    runner.state().draw(&mut list);
+                    if let Err(why) = check_gpu::<World>(&list) {
+                        panic!("{start}, frame {frame}: {why}");
+                    }
+                }
+            });
+        }
+    });
 }

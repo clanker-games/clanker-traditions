@@ -1,0 +1,131 @@
+//! The rounds there are: what each is called, the game it comes from, and the
+//! one type that is any of them. A new round is a module, a name here and a
+//! table in `tuning.toml`.
+
+use engine::prelude::*;
+use serde::{Deserialize, Serialize};
+
+use crate::haka_pei::HakaPei;
+use crate::logrolling::{self, Logrolling};
+use crate::party::{self, Play};
+use crate::{Event, Tuning, look};
+
+/// What the pick screen says of a round.
+#[derive(Debug, PartialEq)]
+pub struct Card {
+    /// What `start` in `tuning.toml` calls it.
+    pub id: &'static str,
+    pub title: &'static str,
+    /// The real game's name, and whose it is.
+    pub from: &'static str,
+    /// How the round is won.
+    pub how: &'static str,
+    /// One true thing about the real game.
+    pub truth: &'static str,
+    pub buttons: &'static str,
+}
+
+pub const CARDS: [Card; 2] = [
+    Card {
+        id: "logrolling",
+        title: "LOGROLLING",
+        from: "THE LOG DRIVES OF THE UNITED STATES AND CANADA",
+        how: "EIGHT ON ONE LOG, AND THE RIVER TURNS IT. THE LAST ONE DRY WINS.",
+        truth: "RIVER CREWS WALKED FLOATING TIMBER FOR WORK IN THE 1800S, THEN BEGAN TO RACE EACH OTHER ON IT.",
+        buttons: "ARROWS RUN ON THE LOG",
+    },
+    Card {
+        id: "haka_pei",
+        title: "HAKA PEI",
+        from: "HAKA PEI, OF THE RAPA NUI PEOPLE OF EASTER ISLAND",
+        how: "DOWN A VOLCANO ON TWO BANANA TRUNKS, WITH NO BRAKES. SHAKE TOO MUCH AND YOU ARE OFF. THE FARTHEST WINS.",
+        truth: "THE REAL RUN IS ABOUT 300 METERS, AND IS OVER IN SOME TEN SECONDS.",
+        buttons: "LEFT AND RIGHT LEAN, {a} HOPS",
+    },
+];
+
+/// The round a card is for, being played.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Round {
+    Logrolling(Box<Logrolling>),
+    HakaPei(Box<HakaPei>),
+}
+
+impl Round {
+    /// The round of `CARDS[card]`.
+    pub fn new(card: usize, seed: u64, tuning: &Tuning) -> Round {
+        match card {
+            0 => Round::Logrolling(Box::new(Logrolling::new(seed, tuning))),
+            _ => Round::HakaPei(Box::new(HakaPei::new(seed, tuning))),
+        }
+    }
+
+    /// Logrolling runs by itself: it is older than what the others share.
+    pub fn play(&self) -> Option<&dyn Play> {
+        Some(match self {
+            Round::Logrolling(_) => return None,
+            Round::HakaPei(round) => &**round,
+        })
+    }
+
+    pub fn play_mut(&mut self) -> Option<&mut dyn Play> {
+        Some(match self {
+            Round::Logrolling(_) => return None,
+            Round::HakaPei(round) => &mut **round,
+        })
+    }
+
+    pub fn step(&mut self, tuning: &Tuning, inputs: &[Input], events: &mut Vec<Event>) {
+        if let Round::Logrolling(round) = self {
+            let mut said = Vec::new();
+            round.step(tuning, inputs, &mut said);
+            events.extend(said.into_iter().map(Event::Log));
+        } else if let Some(round) = self.play_mut() {
+            let mut said = Vec::new();
+            party::step(round, tuning, inputs, &mut said);
+            events.extend(said.into_iter().map(Event::Party));
+        }
+    }
+
+    pub fn draw(&self, tuning: &Tuning, d: &mut DrawList) {
+        match self {
+            Round::Logrolling(round) => look::draw(round, tuning, d),
+            _ => {
+                if let Some(round) = self.play() {
+                    round.draw(tuning, d);
+                }
+            }
+        }
+    }
+
+    pub fn check(&self) -> Result<(), String> {
+        match self {
+            Round::Logrolling(round) => round.check(),
+            _ => self.play().map_or(Ok(()), party::check),
+        }
+    }
+
+    /// Goes won by seat, the seats that won the last one while it is over, and
+    /// whether `seat` is still in this one.
+    pub fn wins(&self) -> &[u32] {
+        match self {
+            Round::Logrolling(round) => &round.wins,
+            _ => self.play().map_or(&[], |round| &round.party().wins),
+        }
+    }
+
+    pub fn is_in(&self, seat: usize) -> bool {
+        match self {
+            Round::Logrolling(round) => round.rollers[seat].is_dry(),
+            _ => self.play().is_some_and(|round| round.is_in(seat)),
+        }
+    }
+
+    pub fn over(&self) -> bool {
+        match self {
+            Round::Logrolling(round) => round.phase == logrolling::Phase::Over,
+            _ => (self.play()).is_some_and(|round| round.party().phase == party::Phase::Over),
+        }
+    }
+}

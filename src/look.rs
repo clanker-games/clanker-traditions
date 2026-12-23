@@ -20,9 +20,9 @@ pub const COLORS: [(Color, &str); SEATS] = [
     (Color::hex(0xf07fb4), "PINK"),
     (Color::hex(0xf4f1e8), "WHITE"),
 ];
-const SKIN: Color = Color::hex(0xe8b48c);
-const TROUSERS: Color = Color::hex(0x35415e);
-const EYES: Color = Color::hex(0x2a2230);
+pub const SKIN: Color = Color::hex(0xe8b48c);
+pub const TROUSERS: Color = Color::hex(0x35415e);
+pub const EYES: Color = Color::hex(0x2a2230);
 
 const LIGHT: Vec3 = vec3(-0.45, 0.6, 1.1);
 const WARM: Color = Color::rgba(255, 214, 150, 40);
@@ -36,9 +36,9 @@ const FOAM: Color = Color::hex(0xcfeaf5);
 const GRASS: Color = Color::hex(0x74a850);
 const SHORE: Color = Color::hex(0xa9aeb9);
 
-const INK: Color = Color::hex(0xfff8e8);
-const INK_DARK: Color = Color::hex(0x1b2438);
-const PANEL: Color = Color::rgba(24, 34, 56, 170);
+pub const INK: Color = Color::hex(0xfff8e8);
+pub const INK_DARK: Color = Color::hex(0x1b2438);
+pub const PANEL: Color = Color::rgba(24, 34, 56, 170);
 
 /// Where the far bank begins, and how far the river goes to each side.
 const BANK_Y: f32 = -250.0;
@@ -306,8 +306,8 @@ pub fn banner(round: &Logrolling, tuning: &Tuning) -> Option<String> {
 /// The line at the bottom: what the buttons do now.
 pub fn hint(round: &Logrolling) -> &'static str {
     match (round.phase, round.rollers[0].is_dry()) {
-        (Phase::Over, _) => "{a} NEXT FALL",
-        (Phase::Rolling, false) => "{a} START AGAIN",
+        (Phase::Over, _) => "{a} NEXT FALL   {start} OTHER ROUNDS",
+        (Phase::Rolling, false) => "{a} START AGAIN   {start} OTHER ROUNDS",
         _ => "RUN AGAINST THE ROLL WITH UP AND DOWN, LEFT AND RIGHT WALK ALONG IT",
     }
 }

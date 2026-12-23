@@ -1,14 +1,18 @@
 //! Clanker Traditions: party rounds, each inspired by a game people somewhere
-//! really play. There is one so far, logrolling, and this file is the shell
-//! around it: the game the engine runs, its tuning and what it draws over the
-//! picture. A round is a module of its own.
+//! really play. This file is the shell around them: the game the engine runs,
+//! its tuning, and going from the pick screen to a round and back.
 //!
-//! - `logrolling`: the log, the river, falling in, and who won.
-//! - `feet`: how a player walks on something that turns under them.
-//! - `bots`: the players no person plays.
-//! - `look`: the river, the log and the figures, in 3D.
+//! - `rounds`: which rounds there are, with a card for each, and the one type
+//!   that is any of them.
+//! - `menu`: the pick screen.
+//! - `party`: what the rounds share: the drum, the buttons, places and wins.
+//! - `walker`, `figure`, `hud`: a player on the ground, how players look, and
+//!   what is written over the picture.
+//! - `haka_pei`: a round to a file, its rules, its bots and its drawing.
+//! - `logrolling`, with `feet`, `bots` and `look`: the first round, which has
+//!   files of its own for each.
 //!
-//! `docs/rounds/logrolling.md` is the round's plan. The numbers are in
+//! `docs/rounds/` holds the plan of each round. The numbers are in
 //! `tuning.toml`, the assets in `assets/`, written by `art/make_assets.py`.
 
 use engine::prelude::*;
@@ -16,15 +20,24 @@ use serde::{Deserialize, Serialize};
 
 pub mod bots;
 pub mod feet;
+pub mod figure;
+pub mod haka_pei;
+pub mod hud;
 pub mod logrolling;
 pub mod look;
+pub mod menu;
+pub mod party;
+pub mod rounds;
+pub mod walker;
 
-pub use logrolling::{Event, Logrolling, Phase, Roller, Standing};
+use menu::Menu;
+use party::Keys;
+use rounds::{CARDS, Round};
 
 /// The canvas. The window draws the scene at its own size (A192).
 pub const CANVAS_SIZE: (u32, u32) = (640, 360);
 
-/// Everyone on the log: the most players a match of the engine has.
+/// Everyone in a round: the most players a match of the engine has.
 pub const SEATS: usize = 8;
 
 /// The numbers a person tunes while watching. `tuning.toml` is the only place
@@ -32,11 +45,26 @@ pub const SEATS: usize = 8;
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Tuning {
+    /// Where the game begins: `menu`, or the id of a round.
+    pub start: String,
+    /// A bot in your place too.
+    pub watch: bool,
+    pub party: PartyTuning,
+    pub haka_pei: haka_pei::HakaPeiTuning,
     pub log: LogTuning,
     pub feet: FeetTuning,
     pub river: RiverTuning,
     pub fall: FallTuning,
     pub bots: BotTuning,
+}
+
+/// What the rounds that share `party` share.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PartyTuning {
+    pub beats: u32,
+    pub beat: f32,
+    pub rest: f32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -107,22 +135,81 @@ pub fn steps(seconds: f32) -> u32 {
     (seconds * HZ as f32).round().max(0.0) as u32
 }
 
+/// A fact of a step, of whichever round is on.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(untagged)]
+pub enum Event {
+    Log(logrolling::Event),
+    Party(party::Event),
+    Menu(MenuEvent),
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum MenuEvent {
+    Chose { card: usize },
+    Began { card: usize },
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Screen {
+    Menu(Menu),
+    Round(Round),
+}
+
 /// The whole state of the game.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct World {
     pub tuning: Tuning,
-    pub round: Logrolling,
+    pub rng: Rng,
+    pub screen: Screen,
+    /// The card last played, which the pick screen opens on.
+    pub card: usize,
+    /// What the first seat held on the last step, for the pick screen.
+    pub prev: Input,
 }
 
 impl World {
     /// A step in which the seats of `inputs`, from 0, are people's and every
     /// other is a bot's: with none, eight bots.
     pub fn step_with(&mut self, inputs: &[Input], events: &mut Vec<Event>) {
-        self.round.step(&self.tuning, inputs, events);
+        let input = inputs.first().copied().unwrap_or(Input::NONE);
+        let pressed = input.newly_pressed(&self.prev);
+        self.prev = input;
+        match &mut self.screen {
+            Screen::Menu(menu) => {
+                if menu.step(Keys::of(&input)) {
+                    let card = menu.chosen;
+                    events.push(Event::Menu(MenuEvent::Chose { card }));
+                }
+                if pressed.a || pressed.start {
+                    let card = menu.chosen;
+                    self.begin(card);
+                    events.push(Event::Menu(MenuEvent::Began { card }));
+                }
+            }
+            Screen::Round(_) if pressed.start => self.screen = Screen::Menu(Menu::new(self.card)),
+            Screen::Round(round) => {
+                let inputs = if self.tuning.watch { &[] } else { inputs };
+                round.step(&self.tuning, inputs, events);
+            }
+        }
     }
 
-    pub fn camera(&self) -> Camera3 {
-        look::camera()
+    /// Goes to the round of `CARDS[card]`.
+    pub fn begin(&mut self, card: usize) {
+        let seed = u64::from(self.rng.u32());
+        self.card = card;
+        self.screen = Screen::Round(Round::new(card, seed, &self.tuning));
+    }
+
+    /// The round being played, if the pick screen is not up.
+    pub fn round(&self) -> Option<&Round> {
+        match &self.screen {
+            Screen::Round(round) => Some(round),
+            Screen::Menu(_) => None,
+        }
     }
 }
 
@@ -152,8 +239,21 @@ impl Game for World {
     type Frame = DrawList;
 
     fn new(seed: u64, tuning: Tuning) -> Self {
-        let round = Logrolling::new(seed, &tuning);
-        World { tuning, round }
+        let start = tuning.start.clone();
+        let mut world = World {
+            tuning,
+            rng: Rng::new(seed),
+            screen: Screen::Menu(Menu::new(0)),
+            card: 0,
+            prev: Input::NONE,
+        };
+        if start != "menu" {
+            match CARDS.iter().position(|card| card.id == start) {
+                Some(card) => world.begin(card),
+                None => panic!("tuning.toml: `start` is {start:?}, which is no round's id"),
+            }
+        }
+        world
     }
 
     fn step(&mut self, input: &Input, events: &mut Vec<Event>) {
@@ -161,7 +261,10 @@ impl Game for World {
     }
 
     fn draw(&self, d: &mut DrawList) {
-        look::draw(&self.round, &self.tuning, d);
+        match &self.screen {
+            Screen::Menu(menu) => menu.draw(d),
+            Screen::Round(round) => round.draw(&self.tuning, d),
+        }
     }
 
     fn set_tuning(&mut self, tuning: Tuning) {
@@ -169,26 +272,28 @@ impl Game for World {
     }
 
     fn check_invariants(&self) -> Result<(), String> {
-        self.round.check()
+        self.round().map_or(Ok(()), Round::check)
     }
 
     fn sound(event: &Event) -> Option<&'static str> {
+        use logrolling::Event as Log;
         match event {
-            Event::Beat { .. } => Some("drum"),
-            Event::SwapComing { .. } => Some("creak"),
-            Event::Splashed { .. } => Some("splash"),
-            Event::Won { .. } => Some("win"),
-            Event::Slipped { .. } => None,
+            Event::Log(Log::Beat { .. }) => Some("drum"),
+            Event::Log(Log::SwapComing { .. }) => Some("creak"),
+            Event::Log(Log::Splashed { .. }) => Some("splash"),
+            Event::Log(Log::Won { .. }) => Some("win"),
+            Event::Log(Log::Slipped { .. }) => None,
+            Event::Party(event) => party::sound(event),
+            Event::Menu(MenuEvent::Chose { .. }) => Some("choose"),
+            Event::Menu(MenuEvent::Began { .. }) => Some("drum"),
         }
     }
 
     fn goals(&self, goals: &mut Goals) {
-        let round = &self.round;
-        goals.reach("fell_in", !round.rollers[0].is_dry());
-        goals.reach(
-            "third_or_better",
-            round.rollers[0].is_dry() && round.dry() <= 3,
-        );
-        goals.reach("won", round.wins[0] > 0);
+        let round = self.round();
+        goals.reach("in_a_round", round.is_some());
+        goals.reach("out", round.is_some_and(|round| !round.is_in(0)));
+        goals.reach("over", round.is_some_and(Round::over));
+        goals.reach("won", round.is_some_and(|round| round.wins()[0] > 0));
     }
 }

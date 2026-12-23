@@ -2,8 +2,35 @@
 //! who wins them, and that the same seed plays the same fall.
 
 use engine::prelude::*;
+use traditions::logrolling::{Event, Logrolling, Phase, Standing};
 use traditions::logrolling::{LOG_LENGTH, LOG_RADIUS, roller_id};
-use traditions::{Event, Phase, SEATS, Standing, Tuning, World};
+use traditions::{SEATS, Tuning};
+
+/// The round by itself, without the pick screen around it.
+#[derive(Clone, Debug, PartialEq)]
+struct World {
+    tuning: Tuning,
+    round: Logrolling,
+}
+
+impl World {
+    fn new(seed: u64, tuning: Tuning) -> World {
+        let round = Logrolling::new(seed, &tuning);
+        World { tuning, round }
+    }
+
+    fn step(&mut self, input: &Input, events: &mut Vec<Event>) {
+        self.step_with(&[*input], events);
+    }
+
+    fn step_with(&mut self, inputs: &[Input], events: &mut Vec<Event>) {
+        self.round.step(&self.tuning, inputs, events);
+    }
+
+    fn check_invariants(&self) -> Result<(), String> {
+        self.round.check()
+    }
+}
 
 fn held(up: bool, down: bool) -> Input {
     Input {

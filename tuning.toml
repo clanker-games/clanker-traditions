@@ -3,6 +3,31 @@
 # are units a second, times are seconds. docs/rounds/logrolling.md says what
 # each one was seen to do.
 
+start = "menu"          # where the game opens: the pick screen, or a round's id: "logrolling", "haka_pei"
+watch = false           # true to watch: a bot plays your seat too
+
+# What every round but logrolling shares.
+[party]
+beats = 3               # of the drum before a go
+beat = 0.5
+rest = 8.0              # after a go, unless a button is pressed
+
+# Haka pei: sleds down a volcano, farthest wins. docs/rounds/haka-pei.md
+[haka_pei]
+pull = 112.0            # how hard the slope pulls
+drag = 0.36             # what speed costs on dry grass
+drag_wet = 0.21         # and on the dark, wet grass
+rub = 26.0              # what the ground takes, all of it where it is level
+lean = 330.0            # how hard a lean drifts the sled
+hop = 95.0
+gully_shake = 0.38      # a gully not hopped: at 1 you are off
+gully_slow = 0.72       # and what is left of your speed
+rock_shake = 0.85       # a rock met full on, at speed
+rock_slow = 0.5
+bump_shake = 0.0014     # for each unit a second two sleds meet at, sideways
+steady = 0.17           # how much of the shaking goes in a second
+
+# Logrolling. docs/rounds/logrolling.md
 [log]
 weight = 32.0           # in players: a light log runs away under many feet
 
