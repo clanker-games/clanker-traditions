@@ -25,7 +25,7 @@ A 3D party game on Clanker Engine, an engine in Rust made for AI agents: everyth
 - Any other key, a letter say, and a gamepad's shoulders, triggers and right stick reach the game only as actions of its own, `Game::ACTIONS`: `Action::new("ult", "Ultimate").key(Bind::Q).pad(Bind::PadRB)`, read with `input.held(ULT)` and named in text as `{ult}`. The player rebinds them in the menu's `Controls`, so never write a key's name in the game's text. Scripts hold one by its name, `ult:10`. "Actions" in the guide has the rest.
 - `tests/taps.rs` plays the game by fingers alone and holds that its words can be read on a phone.
 - `tests/rounds.rs` holds what is true of every round: bots play goes that end, the better ones win more, and holding nothing wins nothing. `tests/logrolling.rs` holds logrolling's rules and what falls among bots come to, `tests/cost.rs` what a step costs, `tests/dependencies.rs` the dependencies, and `tests/world.rs` the assets folder and the view.
-- `Cargo.toml` pins the engine's commit in `[workspace.metadata.engine] rev`, and `.github/workflows/ship.yml` builds the game on GitHub for Windows, Linux, macOS and the browser from it, on a tag or by hand only: this repository is private, so its minutes are paid for.
+- `Cargo.toml` pins the engine's commit in `[workspace.metadata.engine] rev`, and `.github/workflows/ship.yml` builds the game on GitHub for Windows, Linux, macOS and the browser from it, on a tag, by hand, or on a push to main that changes what is compiled.
 - `NOTES.md` is what changed for the players, which each release carries and the launcher and the games page show: a draft under `# Next`, then each release's notes, newest first. The guide's "Release notes" has its shape.
 
 ## Working rules

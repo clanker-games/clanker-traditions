@@ -30,14 +30,12 @@
 # a second time.
 name: ship
 
-# In this repository a push to main builds nothing for now: it is private, so
-# those minutes are paid for, and there is no release to fill a cache for. Before
-# the first tag, put back the template's `branches: [main]` with its `paths:
-# [Cargo.toml, Cargo.lock, rust-toolchain.toml, .cargo/**,
-# .github/workflows/ship.yml]`, and add the secret ENGINE_TOKEN.
 on:
   push:
     tags: ["v*"]
+    branches: [main]
+    # Paths are not read for a tag's push.
+    paths: [Cargo.toml, Cargo.lock, rust-toolchain.toml, .cargo/**, .github/workflows/ship.yml]
   workflow_dispatch:
 
 jobs:
