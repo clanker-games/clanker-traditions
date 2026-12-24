@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.1 · 2026-12-24
+
+## Gameplay
+
 - Logrolling, the first round: eight on one log, the river turns it, and the last one dry wins.
 - Haka pei: eight banana-trunk sleds race down a volcano with no brakes. Lean, hop the gullies, and go the farthest.
 - Canal poles: a race over a canal on tall poles that tip under your weight. Climb, and leap to the next before you are in the water.
@@ -22,15 +30,12 @@ v0.3, dated today, and commits nothing. -->
 
 ## Looks
 
-- Every round has a new look: eight wooden toys, each with a hat of its own, and a place for each game, from a river in the north woods to a Danish square in the snow.
+- Eight wooden toys, each with a hat of its own, and a place for each game, from a river in the north woods to a Danish square in the snow.
 - Splashes, dust, sparks and confetti, and a crowd that jumps when somebody wins.
 
 ## Interface
 
 - A pick screen opens the game: every round, the real game behind it, and the buttons. Start goes back to it from any round.
 - It plays on a phone held sideways: a d-pad for the left thumb, and the whole right half of the picture is the main move. In the clog race each half is a foot.
-- Larger words everywhere, and a round says what to do only as it begins.
+- A round says what to do as it begins.
 - The mouse picks rounds and starts the next go, as a finger does.
-- Mashing a button as you go out no longer skips to the next go before you have seen it.
-
-## Fixes
