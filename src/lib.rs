@@ -248,7 +248,7 @@ impl World {
 
 impl Game for World {
     const NAME: &'static str = "traditions";
-    const TITLE: &'static str = "Clanker Traditions";
+    const TITLE: &'static str = "Traditions";
     const ICON: Option<&'static [u8]> = Some(include_bytes!("../icon.png"));
     const CANVAS_SIZE: (u32, u32) = CANVAS_SIZE;
     const GPU_SCENE: bool = true;
