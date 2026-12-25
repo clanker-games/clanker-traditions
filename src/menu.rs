@@ -99,7 +99,7 @@ impl Menu {
         }
         d.end_scene();
 
-        centered(d, 9.0, "CLANKER TRADITIONS", 3, INK, ("title", 0));
+        centered(d, 9.0, "TRADITIONS", 3, INK, ("title", 0));
         d.rect(LIST, CARD.with_alpha(208)).tag("list", 0);
         for (at, card) in CARDS.iter().enumerate() {
             let row = row(at);

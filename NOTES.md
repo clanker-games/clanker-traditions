@@ -20,6 +20,7 @@ v0.3, dated today, and commits nothing. -->
 ## Fixes
 
 - In Chrome and Edge, Burning Ball no longer shows a black screen.
+- The list of rounds has the game's new name, Traditions.
 
 # v0.1 · 2026-12-24
 
