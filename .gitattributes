@@ -1,0 +1,2 @@
+# The test of the baked light compares this file byte for byte.
+assets/baked.txt text eol=lf

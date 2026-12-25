@@ -15,6 +15,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Fixes
 
+- In Chrome and Edge, Burning Ball no longer shows a black screen.
+
 # v0.1 · 2026-12-24
 
 ## Gameplay
