@@ -8,7 +8,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::figure::{Arms, Figure, RED, WHITE, along, ring, tipped};
+use crate::figure::{Arms, Doing, POLE, RED, Stance, WHITE, along, ring, tipped};
 use crate::fx;
 use crate::hud::{self, Words};
 use crate::look::{COOL, CORNERS, LIGHT, WARM};
@@ -199,7 +199,6 @@ impl BoTaoshi {
             me.body.swing = me.body.swing.saturating_sub(1);
             me.body.rest = me.body.rest.saturating_sub(1);
             me.high = (me.high + rules.climb * DT).min(TOP);
-            me.body.legs += rules.climb * DT;
             let way = keys.way();
             if way != Vec2::ZERO {
                 // Round the pole, to hang on the side that is held.
@@ -487,6 +486,47 @@ impl Play for BoTaoshi {
         }
     }
 
+    fn stance(&self, _tuning: &Tuning, seat: usize) -> Stance {
+        let me = &self.fighters[seat];
+        let feet = me.body.pos.at_height(me.body.up);
+        let mut stance = Stance::new(seat, feet, me.body.heading);
+        stance.shirt = Some([RED, WHITE][team(seat)]);
+        stance.beat = self.party.tick;
+        let won = self.party.phase == Phase::Over && self.party.winners.contains(&seat);
+        if let Some(pole) = me.on {
+            let tip = self.poles[pole].tip;
+            stance.tilt = tipped(tip);
+            stance.heading = (-me.side).angle();
+            let at = along(foot(pole).at_height(0.0), tip, me.high);
+            let turn = stance.tilt * Turn3::about_z(stance.heading);
+            stance.feet = at + turn.apply(vec3(-POLE, 0.0, -13.0));
+            stance.doing = Doing::Climbs {
+                high: me.high,
+                kicks: me.body.swing > 0,
+            };
+            if won {
+                stance.arms = Arms::Up;
+            }
+        } else if won {
+            stance.cheer(self.party.tick);
+        } else if me.body.stun > 0 {
+            // Flat on their back, then up.
+            stance.doing = Doing::Lies { left: me.body.stun };
+            stance.arms = Arms::Out;
+        } else if self.braces(seat) {
+            stance.heading = (foot(team(seat)) - me.body.pos).angle();
+            stance.arms = Arms::Ahead;
+            stance.lean = 0.35;
+        } else if me.body.up > 1.0 {
+            stance.doing = Doing::Flies;
+            stance.arms = Arms::Up;
+        } else if me.body.swing > 0 {
+            stance.arms = Arms::Ahead;
+            stance.lean = 0.3;
+        }
+        stance
+    }
+
     fn is_in(&self, _seat: usize) -> bool {
         true
     }
@@ -530,45 +570,11 @@ impl Play for BoTaoshi {
                 .tag("pole", id as u32);
         }
         for (seat, me) in self.fighters.iter().enumerate() {
-            let mut figure = Figure::new(seat, me.body.pos.at_height(me.body.up), me.body.heading);
-            figure.shirt = Some([RED, WHITE][team(seat)]);
-            figure.legs = me.body.legs;
-            figure.beat = tick;
-            if let Some(pole) = me.on {
-                let tip = self.poles[pole].tip;
-                let turn = tipped(tip) * Turn3::about_z((-me.side).angle());
-                figure.turn = turn;
-                let at = along(foot(pole).at_height(0.0), tip, me.high);
-                figure.feet = at + turn.apply(vec3(-8.0, 0.0, -13.0));
-                figure.arms = Arms::Ahead;
-                if me.body.swing > 0 {
-                    figure.legs = 4.9;
-                }
-            } else if me.body.stun > 0 {
-                // Flat on their back, then up.
-                let left = me.body.stun as f32 / steps(tuning.bo_taoshi.stun) as f32;
-                let back = -1.3 * (left * 2.0).min(1.0);
-                figure.turn = figure.turn * Turn3::about(vec3(0.0, 1.0, 0.0), back);
-                figure.arms = Arms::Out;
+            if me.on.is_none() && me.body.stun > 0 {
                 let head = me.body.pos.at_height(me.body.up + 16.0);
                 fx::stars(d, head, tick, seat as u32);
                 let since = steps(tuning.bo_taoshi.stun).saturating_sub(me.body.stun);
                 fx::dust(d, me.body.pos.at_height(1.0), since, seat as u32, "dust");
-            } else if me.body.swing > 0 || self.braces(seat) {
-                figure.arms = Arms::Ahead;
-                if self.braces(seat) {
-                    let to = foot(team(seat)) - me.body.pos;
-                    figure.turn =
-                        Turn3::about_z(to.angle()) * Turn3::about(vec3(0.0, 1.0, 0.0), 0.35);
-                }
-            } else if me.body.up > 1.0 {
-                figure.arms = Arms::Up;
-            }
-            if self.party.phase == Phase::Over && self.party.winners.contains(&seat) {
-                figure.arms = Arms::Up;
-                if me.on.is_none() {
-                    figure.cheer(tick);
-                }
             }
             if me.on.is_none() && me.body.up < 1.0 {
                 let feet = me.body.pos.at_height(0.0);
@@ -577,7 +583,7 @@ impl Play for BoTaoshi {
             if seat == 0 && me.on.is_none() {
                 ring(d, me.body.pos.at_height(0.0));
             }
-            figure.draw(d);
+            self.party.bodies[seat].draw(d, &self.stance(tuning, seat));
         }
         if self.party.phase == Phase::Over {
             fx::confetti(d, self.party.phase_tick, vec3(0.0, 0.0, 30.0), 160.0);

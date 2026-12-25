@@ -8,7 +8,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::figure::{Arms, Figure};
+use crate::figure::{Arms, Doing, Stance};
 use crate::fx::{self, chance};
 use crate::hud::{self, Words};
 use crate::look::{COLORS, COOL, CORNERS, INK, INK_DARK, LIGHT, WARM};
@@ -499,6 +499,36 @@ impl Play for HakaPei {
         }
     }
 
+    fn stance(&self, _tuning: &Tuning, seat: usize) -> Stance {
+        let sled = &self.sleds[seat];
+        let forward = -std::f32::consts::FRAC_PI_2;
+        let at = world(sled.across, sled.down, sled.up);
+        let mut stance = Stance::new(seat, at, forward);
+        stance.beat = self.party.tick;
+        if sled.riding == Riding::On {
+            // Feet first, leaning back.
+            stance.tilt = self.turn(seat);
+            stance.doing = Doing::Rides {
+                top: 7.4,
+                lean: sled.lean,
+                shake: sled.shake.min(1.0),
+                up: sled.up,
+            };
+        } else if sled.still {
+            // Sitting where they stopped.
+            stance.tilt = lying(sled.down);
+            stance.doing = Doing::Sits;
+        } else {
+            stance.tilt = lying(sled.down);
+            stance.doing = Doing::Rolls;
+            stance.arms = Arms::Out;
+        }
+        if self.party.phase == Phase::Over && self.party.winners.contains(&seat) {
+            stance.arms = Arms::Up;
+        }
+        stance
+    }
+
     fn is_in(&self, seat: usize) -> bool {
         self.sleds[seat].riding == Riding::On
     }
@@ -525,7 +555,7 @@ impl Play for HakaPei {
             .sky(SKY, HORIZON);
         self.draw_slope(d);
         for seat in 0..SEATS {
-            self.draw_sled(seat, d);
+            self.draw_sled(seat, tuning, d);
         }
         if self.party.phase == Phase::Over
             && let Some(&seat) = self.party.winners.first()
@@ -882,55 +912,36 @@ impl HakaPei {
         }
     }
 
-    fn draw_sled(&self, seat: usize, d: &mut DrawList) {
+    /// The turn of a sled on the slope.
+    fn turn(&self, seat: usize) -> Turn3 {
+        let sled = &self.sleds[seat];
+        let tick = self.party.tick as f32;
+        let shiver = trig::sin(tick * 1.1 + seat as f32) * sled.shake * 0.16;
+        lying(sled.down)
+            * Turn3::about_z(sled.drift * 0.0028)
+            * Turn3::about(vec3(0.0, 1.0, 0.0), sled.lean * 0.28 + shiver)
+    }
+
+    fn draw_sled(&self, seat: usize, tuning: &Tuning, d: &mut DrawList) {
         let sled = &self.sleds[seat];
         if (sled.down - self.eye.y) < -140.0 {
             return;
         }
-        let tick = self.party.tick as f32;
-        let laid = lying(sled.down);
-        let shiver = trig::sin(tick * 1.1 + seat as f32) * sled.shake * 0.16;
-        let turn = laid
-            * Turn3::about_z(sled.drift * 0.0028)
-            * Turn3::about(vec3(0.0, 1.0, 0.0), sled.lean * 0.28 + shiver);
         let off = sled.riding != Riding::On;
         let at = world(sled.across, sled.down, sled.up);
         let at = if off { at + vec3(18.0, 8.0, 0.0) } else { at };
-        d.solid("sled", at).orient(turn).tag("sled", seat as u32);
-        let forward = -std::f32::consts::FRAC_PI_2;
-        let mut rider = Figure::new(seat, at, forward);
-        rider.beat = self.party.tick;
-        if off {
-            // Rolling, then sitting where they stopped.
-            let since = match sled.riding {
-                Riding::Off { since } if !sled.still => {
-                    self.party.tick.saturating_sub(since) as f32
-                }
-                _ => 0.0,
-            };
-            let roll = Turn3::about(vec3(1.0, 0.0, 0.0), -since * 0.16);
-            rider.feet = world(sled.across, sled.down, sled.up + 4.0);
-            rider.turn = laid * roll * Turn3::about_z(forward);
-            rider.arms = Arms::Out;
-        } else {
-            // Lying back, feet first.
-            let back = Turn3::about(vec3(1.0, 0.0, 0.0), -0.95);
-            rider.feet = at + turn.apply(vec3(0.0, -9.0, 5.5));
-            rider.turn = turn * back * Turn3::about_z(forward);
-            rider.arms = Arms::Out;
-        }
+        d.solid("sled", at)
+            .orient(self.turn(seat))
+            .tag("sled", seat as u32);
         if seat == 0 && !off {
             d.solid("ring", world(sled.across, sled.down, 1.6))
-                .orient(laid)
+                .orient(lying(sled.down))
                 .scale(1.9)
                 .no_shadow()
                 .shine(0.8)
                 .tag("ring", 0);
         }
-        if self.party.phase == Phase::Over && self.party.winners.contains(&seat) {
-            rider.arms = Arms::Up;
-        }
-        rider.draw(d);
+        self.party.bodies[seat].draw(d, &self.stance(tuning, seat));
         // Earth, or water off the wet grass, thrown up behind.
         let going = !sled.still && sled.up < 1.0 && self.party.phase != Phase::Ready;
         if going && sled.speed > 40.0 {

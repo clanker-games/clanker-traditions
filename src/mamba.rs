@@ -8,7 +8,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::figure::{Arms, Figure, NECK, SCALES, SNAKE, ring};
+use crate::figure::{Arms, SCALES, SNAKE, Stance, ring};
 use crate::fx;
 use crate::hud::{self, Words};
 use crate::look::{COLORS, COOL, CORNERS, LIGHT, WARM};
@@ -143,7 +143,6 @@ impl Mamba {
                 holds
             };
             me.vel = (me.pos - was) * HZ as f32;
-            me.legs += me.vel.length() * DT;
             me.turn_to((to - me.pos).angle(), 16.0 * DT);
         }
     }
@@ -352,6 +351,24 @@ impl Play for Mamba {
         }
     }
 
+    fn stance(&self, _tuning: &Tuning, seat: usize) -> Stance {
+        let me = &self.runners[seat];
+        let mut stance = Stance::new(seat, me.pos.at_height(me.up), me.heading);
+        stance.beat = self.party.tick;
+        if !self.is_free(seat) {
+            let head = seat == self.head();
+            stance.shirt = Some(if head { SNAKE } else { SCALES });
+            stance.arms = Arms::Ahead;
+        }
+        if me.swing > 0 {
+            stance.lean = 0.35;
+        }
+        if self.party.phase == Phase::Over && self.party.winners.contains(&seat) {
+            stance.cheer(self.party.tick);
+        }
+        stance
+    }
+
     fn is_in(&self, seat: usize) -> bool {
         self.is_free(seat) || seat == self.head()
     }
@@ -387,29 +404,16 @@ impl Play for Mamba {
         let tick = self.party.tick;
         for (seat, me) in self.runners.iter().enumerate() {
             let feet = me.pos.at_height(me.up);
-            let mut figure = Figure::new(seat, feet, me.heading);
-            figure.legs = me.legs;
-            figure.beat = tick;
-            let caught = !self.is_free(seat);
-            if caught {
-                figure.shirt = Some(if seat == head { SNAKE } else { SCALES });
-                figure.arms = Arms::Ahead;
-            }
-            if self.party.phase == Phase::Over && self.party.winners.contains(&seat) {
-                figure.cheer(tick);
-            }
-            if me.swing > 0 {
-                figure.turn = figure.turn * Turn3::about(vec3(0.0, 1.0, 0.0), 0.35);
-            }
             if seat == 0 {
                 ring(d, feet);
             }
-            figure.draw(d);
+            let toy = self.party.bodies[seat].draw(d, &self.stance(tuning, seat));
             fx::trail(d, feet, me.vel, tick, seat as u32, "dust");
             if seat == head {
                 let nod = trig::sin(tick as f32 * 0.12) * 0.09;
                 let lift = Turn3::about(vec3(0.0, 1.0, 0.0), nod);
-                figure.solid(d, "snake_hat", vec3(0.0, 0.0, NECK), lift);
+                let (neck, turn) = toy.head;
+                toy.solid(d, "snake_hat", (neck, turn * lift));
             }
         }
         self.draw_snake(d);

@@ -8,7 +8,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::figure::{Arms, Figure, along, ring, tipped};
+use crate::figure::{Arms, Doing, POLE, Stance, along, ring, tipped};
 use crate::fx;
 use crate::hud::{self, Words};
 use crate::look::{COOL, CORNERS, LIGHT, WARM};
@@ -75,7 +75,6 @@ pub struct Vaulter {
     /// The pole they left last, which their hands do not take again.
     pub left: Option<usize>,
     pub heading: f32,
-    pub legs: f32,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -224,7 +223,6 @@ impl CanalPoles {
                 let me = &mut self.vaulters[seat];
                 me.vel = me.vel + (way * rules.run - me.vel.ground()).at_height(0.0) * (10.0 * DT);
                 me.pos = me.pos + me.vel * DT;
-                me.legs += me.vel.ground().length() * DT;
                 if way != Vec2::ZERO {
                     me.heading = turned(me.heading, way.angle(), 12.0 * DT);
                 }
@@ -266,7 +264,6 @@ impl CanalPoles {
                 let shaft = &self.poles[pole];
                 me.high = (me.high + rules.climb * DT).min(shaft.long - 14.0);
                 me.pos = shaft.at(me.high);
-                me.legs += rules.climb * DT;
                 let face = if way == Vec2::ZERO { shaft.tip } else { way };
                 me.heading = turned(me.heading, face.angle(), 10.0 * DT);
                 if pressed.a {
@@ -297,7 +294,6 @@ impl CanalPoles {
                 me.pos.z = 0.0;
                 if me.pos.x < FAR + 34.0 {
                     me.pos.x += 40.0 * DT;
-                    me.legs += 40.0 * DT;
                     me.heading = 0.0;
                 } else {
                     me.heading = turned(me.heading, std::f32::consts::FRAC_PI_2, 8.0 * DT);
@@ -400,7 +396,6 @@ impl Play for CanalPoles {
                 high: 0.0,
                 left: None,
                 heading: 0.0,
-                legs: 0.0,
             });
         }
         self.first = None;
@@ -505,6 +500,39 @@ impl Play for CanalPoles {
         self.eye += (to.clamp(40.0, FAR - 60.0) - self.eye) * 0.07;
     }
 
+    fn stance(&self, _tuning: &Tuning, seat: usize) -> Stance {
+        let me = &self.vaulters[seat];
+        let tick = self.party.tick;
+        let mut stance = Stance::new(seat, me.pos, me.heading);
+        stance.beat = tick;
+        match me.going {
+            Going::Running => {}
+            // Up the bank with their arms in the air, and then they jump there.
+            Going::Home { .. } if me.pos.x < FAR + 34.0 => stance.arms = Arms::Up,
+            Going::Home { .. } => stance.cheer(tick),
+            Going::Flying => {
+                stance.doing = Doing::Flies;
+                stance.arms = Arms::Up;
+            }
+            Going::Climbing { pole } => {
+                // Behind the pole, holding on, and leaning as it does.
+                stance.tilt = tipped(self.poles[pole].tip);
+                let turn = stance.tilt * Turn3::about_z(me.heading);
+                stance.feet = me.pos + turn.apply(vec3(-POLE, 0.0, -8.0));
+                stance.doing = Doing::Climbs {
+                    high: me.high,
+                    kicks: false,
+                };
+            }
+            Going::Swimming { .. } => {
+                let bob = trig::sin(tick as f32 * 0.1 + seat as f32) * 1.0;
+                stance.feet = me.pos + vec3(0.0, 0.0, -13.0 + bob);
+                stance.doing = Doing::Swims;
+            }
+        }
+        stance
+    }
+
     fn is_in(&self, seat: usize) -> bool {
         !matches!(self.vaulters[seat].going, Going::Home { .. })
     }
@@ -552,7 +580,7 @@ impl Play for CanalPoles {
             self.draw_pole(id, pole, meant == Some(id), tuning, d);
         }
         for seat in 0..SEATS {
-            self.draw_vaulter(seat, d);
+            self.draw_vaulter(seat, tuning, d);
         }
         if self.party.phase == Phase::Over {
             let at = vec3(self.eye + 60.0, 0.0, 30.0);
@@ -802,41 +830,26 @@ impl CanalPoles {
             .tag("wake", id as u32);
     }
 
-    fn draw_vaulter(&self, seat: usize, d: &mut DrawList) {
+    fn draw_vaulter(&self, seat: usize, tuning: &Tuning, d: &mut DrawList) {
         let me = &self.vaulters[seat];
         let tick = self.party.tick;
-        let mut figure = Figure::new(seat, me.pos, me.heading);
-        figure.legs = me.legs;
-        figure.beat = tick;
         match me.going {
             Going::Running | Going::Home { .. } => {
                 if seat == 0 {
                     ring(d, me.pos);
                 }
-                if matches!(me.going, Going::Home { .. }) {
-                    figure.cheer(tick);
-                } else {
+                if me.going == Going::Running {
                     fx::trail(d, me.pos, me.vel.ground(), tick, seat as u32, "puff");
                 }
             }
-            Going::Flying => figure.arms = Arms::Up,
-            Going::Climbing { pole } => {
-                let shaft = &self.poles[pole];
-                // Behind the pole, holding on, and leaning as it does.
-                figure.turn = tipped(shaft.tip) * Turn3::about_z(me.heading);
-                figure.feet = me.pos + figure.turn.apply(vec3(-7.0, 0.0, -8.0));
-                figure.arms = Arms::Ahead;
-            }
+            Going::Flying | Going::Climbing { .. } => {}
             Going::Swimming { .. } => {
-                let bob = trig::sin(self.party.tick as f32 * 0.1 + seat as f32) * 1.0;
-                figure.feet = me.pos + vec3(0.0, 0.0, -13.0 + bob);
-                figure.arms = Arms::Out;
                 if seat == 0 {
                     ring(d, me.pos);
                 }
                 fx::wake(d, me.pos.ground().at_height(WATER + 0.6), tick, seat as u32);
             }
         }
-        figure.draw(d);
+        self.party.bodies[seat].draw(d, &self.stance(tuning, seat));
     }
 }

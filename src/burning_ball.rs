@@ -7,7 +7,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::figure::{Arms, BLUE, Figure, RED, dimmed, ring, sun};
+use crate::figure::{Arms, BLUE, Doing, RED, Stance, dimmed, ring, sun};
 use crate::fx;
 use crate::hud::{self, Words};
 use crate::party::{Event, Keys, Party, Phase, Play, mates, team};
@@ -320,6 +320,11 @@ impl BurningBall {
     }
 }
 
+/// How far out the arm with the stick is as that is straight ahead, and how far
+/// it goes with it to either side.
+const ARM_OUT: f32 = -0.2;
+const ARM_SWEEP: f32 = 0.7;
+
 impl Play for BurningBall {
     fn party(&self) -> &Party {
         &self.party
@@ -488,6 +493,43 @@ impl Play for BurningBall {
             let side = usize::from(self.ball.pos.x < 0.0);
             self.party.win(mates(side).collect(), events);
         }
+    }
+
+    fn stance(&self, tuning: &Tuning, seat: usize) -> Stance {
+        let (me, falls) = (&self.players[seat], self.fallen[seat]);
+        let mut feet = me.pos.at_height(me.up);
+        if falls > 0 {
+            let ago = steps(tuning.burning_ball.back).saturating_sub(falls) as f32 * DT;
+            feet.z -= ago * 40.0 + ago * ago * 200.0;
+        }
+        let mut stance = Stance::new(seat, feet, me.heading);
+        // Seen a little better than the street is: a player must be found.
+        stance.lit = Some((self.lit(me.pos).max(0.3).sqrt()).min(0.86));
+        stance.beat = self.party.tick;
+        stance.shirt = Some([RED, BLUE][team(seat)]);
+        let sweep = self.sweep(seat);
+        if falls > 0 {
+            stance.doing = Doing::Flies;
+            stance.arms = Arms::Up;
+        } else if self.party.phase == Phase::Over && self.party.winners.contains(&seat) {
+            stance.cheer(self.party.tick);
+        } else {
+            // The right hand has the stick, and the left goes with it.
+            let (left, right) = (
+                (1.0, 0.1 - sweep * 0.5),
+                (1.05, ARM_OUT + sweep * ARM_SWEEP),
+            );
+            stance.arms = Arms::Aim([left, right]);
+            if me.stun > 0 {
+                stance.doing = Doing::Reels {
+                    lean: 0.9,
+                    left: me.stun,
+                };
+            } else if me.swing > 0 {
+                stance.lean = 0.15;
+            }
+        }
+        stance
     }
 
     fn is_in(&self, _seat: usize) -> bool {
@@ -789,50 +831,34 @@ impl BurningBall {
             .tag(tag.0, tag.1);
     }
 
+    /// Where the stick is, curved at its end, that sweeps from the right, 1, to
+    /// the left.
+    fn sweep(&self, seat: usize) -> f32 {
+        let swing = self.players[seat].swing;
+        if swing > 0 {
+            swing as f32 / steps(0.2) as f32 * 2.0 - 1.0
+        } else {
+            0.5
+        }
+    }
+
     fn draw_player(&self, seat: usize, me: &Walker, tuning: &Tuning, d: &mut DrawList) {
         let falls = self.fallen[seat];
-        let mut feet = me.pos.at_height(me.up);
-        if falls > 0 {
-            let ago = steps(tuning.burning_ball.back).saturating_sub(falls) as f32 * DT;
-            feet.z -= ago * 40.0 + ago * ago * 200.0;
-            if feet.z < -44.0 {
-                return;
-            }
+        let stance = self.stance(tuning, seat);
+        if stance.feet.z < -44.0 {
+            return;
         }
-        let mut figure = Figure::new(seat, feet, me.heading);
-        // Seen a little better than the street is: a player must be found.
-        figure.lit = Some((self.lit(me.pos).max(0.3).sqrt()).min(0.86));
-        figure.legs = me.legs;
-        figure.beat = self.party.tick;
-        figure.shirt = Some([RED, BLUE][team(seat)]);
-        if me.stun > 0 {
-            figure.turn = figure.turn * Turn3::about(vec3(0.0, 1.0, 0.0), 0.9);
-        }
-        if falls > 0 || self.party.phase == Phase::Over && self.party.winners.contains(&seat) {
-            figure.arms = Arms::Up;
-        } else {
-            figure.arms = Arms::Ahead;
-        }
-        figure.draw(d);
+        let toy = self.party.bodies[seat].draw(d, &stance);
         if seat == 0 && falls == 0 {
             ring(d, me.pos.at_height(0.2));
         }
-        // The stick, curved at its end, sweeps from the right to the left.
-        let sweep = if me.swing > 0 {
-            me.swing as f32 / steps(0.2) as f32 * 2.0 - 1.0
-        } else {
-            0.5
-        };
-        // Down from the hands to the ground, and round.
+        // Down from the hand to the ground, and round.
         let down = Turn3::about(vec3(0.0, 1.0, 0.0), 0.62);
-        figure.solid(
-            d,
-            "stick",
-            vec3(4.5, 0.0, 11.0),
-            Turn3::about_z(sweep * 1.2) * down,
-        );
+        let sweep = (self.party.bodies[seat].aim(1).1 - ARM_OUT) / ARM_SWEEP;
+        let turn = toy.body.1 * Turn3::about_z(sweep * 1.2) * down;
+        toy.solid(d, "stick", (toy.hand(1), turn));
         if me.stun > 0 && falls == 0 {
-            fx::stars(d, feet + vec3(0.0, 0.0, 27.0), self.party.tick, seat as u32);
+            fx::stars(d, toy.over(), self.party.tick, seat as u32);
         }
     }
 

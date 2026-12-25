@@ -59,7 +59,7 @@ fn slope(normal: Vec3) -> Vec3 {
 }
 
 /// Pushes figure `id` over the bark, and the log back under it. Returns how
-/// fast the feet are going over the bark, for the legs.
+/// fast the feet are going over the bark, for the way they face.
 pub fn stride(
     physics: &mut Physics3,
     id: u32,

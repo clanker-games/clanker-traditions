@@ -8,7 +8,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::figure::{Arms, Figure, stick, tipped};
+use crate::figure::{Arms, Doing, FLAT, Ground, Stance, stick, tipped};
 use crate::fx;
 use crate::hud::{self, Words, ordinal};
 use crate::look::{COLORS, COOL, CORNERS, LIGHT, WARM};
@@ -25,6 +25,8 @@ const DEEP: usize = 16;
 /// From the lid up to the hook, and down to the snow.
 const ROPE: f32 = 190.0;
 const DROP: f32 = 150.0;
+/// How far ahead the arm with the club is raised when that is level.
+const ARM_LOW: f32 = 1.15;
 /// How long after it begins a blow lands.
 const LANDS: f32 = 0.13;
 /// What a plank can take, and how worn it is when it shows as split.
@@ -408,6 +410,66 @@ impl Play for Barrel {
         }
     }
 
+    fn stance(&self, _tuning: &Tuning, seat: usize) -> Stance {
+        let me = &self.players[seat];
+        let mut stance = Stance::new(seat, me.pos.at_height(me.up), me.heading);
+        stance.beat = self.party.tick;
+        let Some((since, through)) = self.fell[seat] else {
+            stance.ground = Ground::Board {
+                at: self.on_lid(Vec2::ZERO, 0.0),
+                turn: tipped(self.tip),
+            };
+            if self.party.phase == Phase::Over && self.party.winners.contains(&seat) {
+                stance.cheer(self.party.tick);
+                return stance;
+            }
+            // The right hand has the club, and the left goes with it.
+            let lift = self.lift(seat);
+            stance.arms = Arms::Aim([(0.5 + lift * 0.5, 0.5), (ARM_LOW + lift * 0.5, 0.05)]);
+            if me.stun > 0 {
+                stance.doing = Doing::Reels {
+                    lean: -0.5,
+                    left: me.stun,
+                };
+            } else if me.swing > 0 {
+                stance.lean = if lift > 0.0 { -0.12 } else { 0.3 };
+            }
+            return stance;
+        };
+        stance.arms = Arms::Up;
+        let ago = self.party.tick.saturating_sub(since) as f32 * DT;
+        let falls = |ago: f32| 60.0 * ago + 210.0 * ago * ago;
+        if through {
+            // Down among the sweets, up to the chest.
+            let floor = 58.0;
+            stance.doing = Doing::Flies;
+            stance.feet = if falls(ago) > floor {
+                self.on_lid(me.pos * 0.9, -76.0)
+            } else {
+                self.on_lid(me.pos, me.up - falls(ago))
+            };
+            return stance;
+        }
+        // Over the edge, round once and flat on its back in the snow, and then
+        // up to see the rest.
+        let out = me.pos.normalized() * (12.0 + 40.0 * ago.min(0.8));
+        let from = self.on_lid(me.pos, me.up) + out.at_height(0.0);
+        stance.feet = from - vec3(0.0, 0.0, falls(ago).min(DROP));
+        stance.heading = (-out).angle();
+        let lands = 0.72;
+        if ago < lands {
+            stance.arms = Arms::Out;
+            stance.doing = Doing::Tumbles {
+                angle: -(std::f32::consts::TAU + FLAT) * ago / lands,
+            };
+        } else if ago < lands + 0.9 {
+            let left = steps(lands + 0.9 - ago);
+            stance.arms = Arms::Out;
+            stance.doing = Doing::Lies { left };
+        }
+        stance
+    }
+
     fn is_in(&self, seat: usize) -> bool {
         self.fell[seat].is_none()
     }
@@ -606,70 +668,40 @@ impl Barrel {
         }
     }
 
+    /// How far up the club is to point: over the shoulder, up, and down on the
+    /// planks as it lands, and back.
+    fn lift(&self, seat: usize) -> f32 {
+        let swing = self.players[seat].swing;
+        let swung = steps(0.3) as f32 - swing as f32;
+        // The arm takes a step or two to come down.
+        let falls = steps(LANDS) as f32 - 3.0;
+        if swing < 4 {
+            0.95
+        } else if swung < falls {
+            0.95 + 0.7 * swung / falls
+        } else {
+            -0.7
+        }
+    }
+
     fn draw_player(&self, seat: usize, tuning: &Tuning, d: &mut DrawList) {
         let me = &self.players[seat];
-        let turn = tipped(self.tip);
-        let mut feet = self.on_lid(me.pos, me.up);
-        let mut figure = Figure::new(seat, feet, me.heading);
-        figure.turn = turn * Turn3::about_z(me.heading);
-        figure.legs = me.legs;
-        figure.beat = self.party.tick;
-        if let Some((since, through)) = self.fell[seat] {
-            let ago = self.party.tick.saturating_sub(since) as f32 * DT;
-            let down = 60.0 * ago + 210.0 * ago * ago;
-            let floor = if through { 58.0 } else { DROP };
-            if through && down > floor {
-                // Up to the chest in sweets.
-                feet = self.on_lid(me.pos * 0.9, -76.0);
-                figure.arms = Arms::Up;
-                figure.feet = feet;
-                figure.draw(d);
-                return;
-            }
-            let out = if through {
-                Vec2::ZERO
-            } else {
-                me.pos.normalized() * (12.0 + 40.0 * ago.min(0.8))
-            };
-            feet = feet + (out).at_height(-down.min(floor));
-            figure.feet = feet;
-            figure.arms = Arms::Up;
-            figure.draw(d);
+        let toy = self.party.bodies[seat].draw(d, &self.stance(tuning, seat));
+        if self.fell[seat].is_some() {
             return;
         }
         if seat == 0 {
             d.solid("ring", self.on_lid(me.pos, 0.5))
-                .orient(turn)
+                .orient(tipped(self.tip))
                 .no_shadow()
                 .shine(0.8)
                 .tag("ring", 0);
         }
-        if me.stun > 0 {
-            figure.turn = figure.turn * Turn3::about(vec3(0.0, 1.0, 0.0), -0.5);
-            figure.arms = Arms::Out;
-        } else {
-            figure.arms = Arms::Ahead;
-        }
-        if self.party.phase == Phase::Over && self.party.winners.contains(&seat) {
-            figure.arms = Arms::Up;
-        }
-        figure.draw(d);
-        // The club: over the shoulder, up, and down on the planks.
-        let whole = steps(0.3) as f32;
-        let swung = whole - me.swing as f32;
-        let lift = if me.swing == 0 {
-            0.95
-        } else if swung < steps(LANDS) as f32 {
-            0.95 + 0.7 * swung / steps(LANDS) as f32
-        } else {
-            -0.55
-        };
-        figure.solid(
-            d,
-            "club",
-            vec3(6.5, 3.0, 11.0),
-            Turn3::about(vec3(0.0, 1.0, 0.0), -lift),
-        );
+        // The club goes on from the hand, and turns twice as far as the arm.
+        let lift = (self.party.bodies[seat].aim(1).0 - ARM_LOW) * 2.0;
+        let club = Turn3::about(vec3(0.0, 1.0, 0.0), -lift);
+        toy.solid(d, "club", (toy.hand(1), toy.body.1 * club));
+        let swung = steps(0.3) as f32 - me.swing as f32;
         let struck = me.swing > 0 && swung >= steps(LANDS) as f32;
         if struck {
             let at = self.on_lid(me.pos + me.facing() * 20.0, 1.0);
@@ -677,14 +709,8 @@ impl Barrel {
             fx::dust(d, at, since, seat as u32, "dust");
         }
         if me.stun > 0 {
-            fx::stars(
-                d,
-                figure.place(vec3(0.0, 0.0, 27.0)),
-                self.party.tick,
-                seat as u32,
-            );
+            fx::stars(d, toy.over(), self.party.tick, seat as u32);
         }
-        let _ = tuning;
     }
 }
 

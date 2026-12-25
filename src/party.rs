@@ -8,6 +8,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
+use crate::figure::{Body, Stance};
 use crate::{SEATS, Tuning, steps};
 
 /// A fact a round emits during a step. The rounds share one list, since they
@@ -191,6 +192,8 @@ pub struct Party {
     pub finished: u32,
     /// Ticks for which the go has gone on with no person left in it.
     pub waited: u32,
+    /// How each player is seen, by seat. No rule reads it.
+    pub bodies: Vec<Body>,
 }
 
 impl Party {
@@ -219,6 +222,7 @@ impl Party {
             outs: 0,
             finished: 0,
             waited: 0,
+            bodies: Vec::new(),
         }
     }
 
@@ -289,6 +293,8 @@ pub trait Play {
     /// A step of the round, with everyone's buttons in the party. It runs on
     /// after the go is over, with nothing held, so that what is falling lands.
     fn run(&mut self, tuning: &Tuning, events: &mut Vec<Event>);
+    /// How `seat` stands now, for its body, which follows it.
+    fn stance(&self, tuning: &Tuning, seat: usize) -> Stance;
     /// Whether `seat` still has something to win.
     fn is_in(&self, seat: usize) -> bool;
     fn draw(&self, tuning: &Tuning, d: &mut DrawList);
@@ -364,6 +370,11 @@ pub fn step(round: &mut dyn Play, tuning: &Tuning, inputs: &[Input], events: &mu
     let party = round.party_mut();
     party.tick += 1;
     party.phase_tick += 1;
+    let mut bodies = std::mem::take(&mut party.bodies);
+    for (seat, body) in bodies.iter_mut().enumerate() {
+        body.step(&round.stance(tuning, seat));
+    }
+    round.party_mut().bodies = bodies;
 }
 
 /// Everyone back to the start, with their wins kept.
@@ -381,6 +392,8 @@ pub fn next_go(round: &mut dyn Play, tuning: &Tuning) {
         mind.mark = Vec2::ZERO;
     }
     round.begin(tuning);
+    let bodies = (0..SEATS).map(|seat| Body::new(&round.stance(tuning, seat)));
+    round.party_mut().bodies = bodies.collect();
 }
 
 /// What holds in every round.
@@ -392,8 +405,9 @@ pub fn check(round: &dyn Play) -> Result<(), String> {
         party.pressed.len(),
         party.person.len(),
         party.wins.len(),
+        party.bodies.len(),
     ];
-    if lists != [SEATS; 5] {
+    if lists != [SEATS; 6] {
         return Err("a list by seat is not as long as the seats".to_string());
     }
     round.check()

@@ -1,6 +1,8 @@
-"""The players: painted wooden toys, each of a body, a head, a hat, two arms and
-two legs that src/figure.rs puts together. They face +x and stand on z = 0. An
-arm and a leg hang from their own origin, a head and a hat sit on theirs.
+"""The players: painted wooden toys, each of a body, a head, a hat, two arms, two
+pegs for legs and two boots that src/figure.rs puts together. They face +x and
+stand on z = 0. An arm hangs from its own origin, a head and a hat sit on theirs,
+and a boot and its peg have theirs at the ankle: the peg goes up into the body,
+in which it slides.
 """
 from kit import *
 
@@ -28,10 +30,13 @@ def arm(shirt):
     return out
 
 
-def leg():
-    out = tube([(0, 0, 0.6), (0, 0, -2.6)], [2.0, 1.75], 7, NAVY)
-    out.add(box(5.6, 3.6, 2.6, BOOT, 0.9).move(0.9, 0, -3.7))
-    return out
+def peg():
+    return tube([(0, 0, -0.4), (0, 0, 6.2)], [1.75, 2.0], 7, NAVY)
+
+
+def boot():
+    """Its ankle is 1.5 over its sole, as BUILD in src/figure.rs has it."""
+    return box(5.6, 3.6, 2.6, BOOT, 0.9).move(0.9, 0, -0.2)
 
 
 HIGH = 5.4  # the middle of the head over the neck
@@ -202,7 +207,8 @@ def solids():
         out[f"head_{at}"] = head(skin)
     for at, hat in enumerate(hats()):
         out[f"hat_{at}"] = hat
-    out["leg"], out["snake_hat"], out["snake_joint"], out["snake_tail"] = leg(), snake_hat(), snake_joint(), snake_tail()
+    out["peg"], out["boot"] = peg(), boot()
+    out["snake_hat"], out["snake_joint"], out["snake_tail"] = snake_hat(), snake_joint(), snake_tail()
     for at, fan in enumerate(fans()):
         out[f"fan_{at}"] = fan
     out.update(props())

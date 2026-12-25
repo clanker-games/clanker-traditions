@@ -6,7 +6,7 @@ use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::SEATS;
-use crate::figure::{Arms, Figure};
+use crate::figure::{Arms, Body, Doing, Stance};
 use crate::hud::{button, centered, written};
 use crate::look::{CARD, COOL, CORNERS, GOLD, INK, LIGHT, WARM};
 use crate::party::Keys;
@@ -30,6 +30,22 @@ pub struct Menu {
     pub tick: u32,
     /// The arrows held, and for how long, so that a held one goes on.
     pub held: u32,
+    /// The toys on the stage.
+    pub bodies: Vec<Body>,
+}
+
+/// One of the toys on the stage: they stand about, and now and then one jumps.
+fn stance(tick: u32, seat: usize) -> Stance {
+    let beat = tick as f32 * 0.09 + seat as f32 * 1.7;
+    let up = trig::sin(beat).max(0.0) * 3.5;
+    let at = vec3((seat as f32 - 3.5) * 27.0 + 6.0, 34.0, up);
+    let mut stance = Stance::new(seat, at, std::f32::consts::FRAC_PI_2);
+    stance.beat = tick;
+    if up > 0.0 {
+        stance.doing = Doing::Hops { up: up * 1.4 };
+        stance.arms = if up > 2.2 { Arms::Up } else { Arms::Out };
+    }
+    stance
 }
 
 /// What a finger or the mouse is on.
@@ -60,12 +76,16 @@ impl Menu {
             chosen,
             tick: 0,
             held: 0,
+            bodies: (0..SEATS).map(|seat| Body::new(&stance(0, seat))).collect(),
         }
     }
 
     /// Whether the choice moved.
     pub fn step(&mut self, keys: Keys) -> bool {
         self.tick += 1;
+        for (seat, body) in self.bodies.iter_mut().enumerate() {
+            body.step(&stance(self.tick, seat));
+        }
         let way = keys.y() as i32;
         self.held = if way == 0 { 0 } else { self.held + 1 };
         let moves = self.held == 1 || self.held > 24 && self.held.is_multiple_of(8);
@@ -89,13 +109,7 @@ impl Menu {
             .sky(Color::hex(0x4f9be8), horizon);
         draw_stage(self.tick, d);
         for seat in 0..SEATS {
-            let beat = self.tick as f32 * 0.09 + seat as f32 * 1.7;
-            let up = trig::sin(beat).max(0.0) * 3.5;
-            let at = vec3((seat as f32 - 3.5) * 27.0 + 6.0, 34.0, up);
-            let mut figure = Figure::new(seat, at, std::f32::consts::FRAC_PI_2);
-            figure.arms = if up > 2.2 { Arms::Up } else { Arms::Swing };
-            figure.beat = self.tick;
-            figure.draw(d);
+            self.bodies[seat].draw(d, &stance(self.tick, seat));
         }
         d.end_scene();
 

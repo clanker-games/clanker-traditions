@@ -12,7 +12,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::bots::Bot;
 use crate::feet::{self, Stride};
-use crate::{SEATS, Tuning, steps};
+use crate::figure::Body;
+use crate::{SEATS, Tuning, look, steps};
 
 /// A meter is 16 units.
 pub const UNITS_PER_METER: f32 = 16.0;
@@ -83,8 +84,10 @@ pub struct Roller {
     pub keys: (i8, i8),
     /// Where they are, and in the water where they went in.
     pub pos: Vec3,
-    /// How far their legs have gone, for the drawing.
-    pub legs: f32,
+    /// How far they have run over the bark toward the camera, and how far round
+    /// from the log's top they are, for their bodies.
+    pub trod: f32,
+    pub around: f32,
     /// Toward the camera or away from it, whichever way they last ran.
     pub faces_camera: bool,
     /// How level the log is under them: 1 on its top.
@@ -133,6 +136,8 @@ pub struct Logrolling {
     pub wins: Vec<u32>,
     pub winners: Vec<usize>,
     pub prev_press: bool,
+    /// How each player is seen, by seat. No rule reads it.
+    pub bodies: Vec<Body>,
 }
 
 impl Logrolling {
@@ -158,6 +163,7 @@ impl Logrolling {
             wins: vec![0; SEATS],
             winners: Vec::new(),
             prev_press: false,
+            bodies: Vec::new(),
         };
         round.climb_on(tuning);
         round
@@ -196,7 +202,8 @@ impl Logrolling {
                 standing: Standing::Up,
                 keys: (0, 0),
                 pos,
-                legs: 0.0,
+                trod: 0.0,
+                around: 0.0,
                 faces_camera: true,
                 level: 1.0,
             });
@@ -217,6 +224,8 @@ impl Logrolling {
         );
         physics.hinge(LOG, None, AXLE, vec3(1.0, 0.0, 0.0), None);
         self.physics = physics;
+        let bodies = (0..SEATS).map(|seat| Body::new(&look::stance(self, seat)));
+        self.bodies = bodies.collect();
     }
 
     fn enter(&mut self, phase: Phase) {
@@ -309,6 +318,26 @@ impl Logrolling {
         self.finish(tuning, events);
         self.tick += 1;
         self.phase_tick += 1;
+        self.tread();
+        let mut bodies = std::mem::take(&mut self.bodies);
+        for (seat, body) in bodies.iter_mut().enumerate() {
+            body.step(&look::stance(self, seat));
+        }
+        self.bodies = bodies;
+    }
+
+    /// How far everyone went over the bark in this step: by themselves, and by
+    /// as much as it turned under them.
+    fn tread(&mut self) {
+        let turned = self.spin() * DT;
+        for (seat, roller) in self.rollers.iter_mut().enumerate() {
+            let Some(body) = self.physics.body(roller_id(seat)) else {
+                continue;
+            };
+            let around = look::round(body.pos.y);
+            roller.trod += (around - roller.around) * LOG_RADIUS - turned;
+            roller.around = around;
+        }
     }
 
     /// Ticks to the river's next change: less as it speeds up.
@@ -404,8 +433,6 @@ impl Logrolling {
                 share: feet.share,
             };
             let went = feet::stride(&mut self.physics, id, LOG, &foot, stride, GRAVITY);
-            roller.legs +=
-                (went.abs() + self.physics.body(id).map_or(0.0, |body| body.vel.x.abs())) * DT;
             if went.abs() > 8.0 {
                 roller.faces_camera = went > 0.0;
             }
@@ -487,7 +514,13 @@ impl Logrolling {
         if (log.pos - AXLE).length() > 1.0 {
             return Err(format!("the log is at {:?}, off its axle", log.pos));
         }
-        if self.rollers.len() != SEATS || self.bots.len() != SEATS || self.wins.len() != SEATS {
+        let lists = [
+            self.rollers.len(),
+            self.bots.len(),
+            self.wins.len(),
+            self.bodies.len(),
+        ];
+        if lists != [SEATS; 4] {
             return Err("a list by seat is not as long as the seats".to_string());
         }
         for (seat, roller) in self.rollers.iter().enumerate() {

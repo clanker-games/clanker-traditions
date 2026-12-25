@@ -6,7 +6,7 @@
 use engine::assets::{AssetFile, Assets};
 use engine::bake::{Bake, BakedThing, bake, baked_text};
 use engine::prelude::*;
-use traditions::figure::Figure;
+use traditions::figure::{Body, Stance};
 use traditions::rounds::{CARDS, Round};
 use traditions::{SEATS, Screen, Tuning, World};
 
@@ -33,9 +33,9 @@ pub fn baked_file() -> String {
     for seat in 0..SEATS + 2 {
         let mut list = DrawList::new();
         open(&mut list);
-        let mut figure = Figure::new(seat % SEATS, Vec3::ZERO, 0.0);
-        figure.shirt = Some(seat);
-        figure.draw(&mut list);
+        let mut stance = Stance::new(seat % SEATS, Vec3::ZERO, 0.0);
+        stance.shirt = Some(seat);
+        Body::new(&stance).draw(&mut list, &stance);
         list.end_scene();
         lists.push((list, 14.0));
     }
