@@ -16,8 +16,6 @@ pub struct Walker {
     pub rise: f32,
     /// The way they face, radians clockwise from +x.
     pub heading: f32,
-    /// How far their legs have gone, for the drawing.
-    pub legs: f32,
     /// Ticks for which they cannot run: knocked back or getting up.
     pub stun: u32,
     /// Ticks left of a blow or a dash, and until the next.
@@ -33,7 +31,6 @@ impl Walker {
             up: 0.0,
             rise: 0.0,
             heading,
-            legs: 0.0,
             stun: 0,
             swing: 0,
             rest: 0,
@@ -65,9 +62,6 @@ impl Walker {
             }
         }
         self.pos += self.vel * DT;
-        if self.grounded() {
-            self.legs += self.vel.length() * DT;
-        }
         if self.up > 0.0 || self.rise > 0.0 {
             self.rise -= GRAVITY * DT;
             self.up += self.rise * DT;

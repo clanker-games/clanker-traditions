@@ -8,7 +8,7 @@
 use engine::prelude::*;
 use serde::{Deserialize, Serialize};
 
-use crate::figure::{self, Arms, Figure, ring};
+use crate::figure::{self, Arms, Doing, Stance, ring};
 use crate::fx;
 use crate::hud::{self, Words, written};
 use crate::look::{COOL, CORNERS, INK, INK_DARK, LIGHT, PANEL, WARM};
@@ -22,6 +22,8 @@ const BARS: [f32; 6] = [250.0, 450.0, 620.0, 800.0, 960.0, 1130.0];
 const MATES: usize = SEATS / 2;
 /// From one foot strap to the next.
 const STRAP: f32 = 15.0;
+/// How far each plank is to its side of the lane, the left one first.
+const ASIDE: [f32; 2] = [-4.6, 4.6];
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -364,6 +366,10 @@ impl Play for ClogRace {
         self.eye += (to - self.eye) * 0.06;
     }
 
+    fn stance(&self, _tuning: &Tuning, seat: usize) -> Stance {
+        self.stand(seat)
+    }
+
     fn is_in(&self, _seat: usize) -> bool {
         true
     }
@@ -582,49 +588,62 @@ impl ClogRace {
     }
 
     /// Where a player stands: their feet in the straps.
-    fn stand(&self, seat: usize) -> Figure {
+    fn stand(&self, seat: usize) -> Stance {
         let side = team(seat);
         let mine = &self.teams[side];
         let done = self.stepping(side);
         let plank = |foot: usize| mine.were[foot] + (mine.planks[foot] - mine.were[foot]) * done;
-        let up = if mine.hopped {
-            trig::sin(done * std::f32::consts::PI) * 15.0
-        } else {
-            0.0
-        };
+        // Up with the planks, half way with one.
+        let lifts = self.lifts(side);
+        let up = (lifts[0] + lifts[1]) * 0.5;
         let middle = (plank(0) + plank(1)) * 0.5;
         let place = (seat / 2) as f32;
         let tilt = Turn3::about(vec3(1.0, 0.0, 0.0), -self.tilt(side));
         let at = vec3(middle + (1.5 - place) * STRAP, Self::lane(side), 3.0 + up);
-        let mut figure = Figure::new(seat, at, 0.0);
-        figure.turn = tilt;
-        figure.shirt = Some([figure::RED, figure::BLUE][side]);
-        figure.arms = if mine.down > 0 {
+        let mut stance = Stance::new(seat, at, 0.0);
+        stance.tilt = tilt;
+        stance.beat = self.party.tick;
+        stance.shirt = Some([figure::RED, figure::BLUE][side]);
+        let won = self.party.phase == Phase::Over && self.party.winners.contains(&seat);
+        stance.arms = if mine.down > 0 || won {
             Arms::Up
         } else if place == 0.0 {
             Arms::Out
         } else {
             Arms::Ahead
         };
-        // The legs go with the planks.
-        let apart = (plank(1) - plank(0)) / 14.0;
-        figure.legs = apart.clamp(-1.0, 1.0) * 4.5;
-        figure
+        // Each boot stays in its strap, wherever the plank is.
+        let soles = [0, 1].map(|foot| {
+            let x = plank(foot) + (1.5 - place) * STRAP;
+            vec3(x, Self::lane(side) + ASIDE[foot], 3.0 + lifts[foot])
+        });
+        stance.doing = Doing::Strapped { soles };
+        stance
+    }
+
+    /// How high each plank of a team is lifted now.
+    fn lifts(&self, side: usize) -> [f32; 2] {
+        let mine = &self.teams[side];
+        let lift = trig::sin(self.stepping(side) * std::f32::consts::PI);
+        [0, 1].map(|foot| {
+            let moved = (mine.planks[foot] - mine.were[foot]).abs() > 1.0;
+            match (mine.hopped, moved) {
+                (true, _) => lift * 15.0,
+                (false, true) => lift * 5.0,
+                _ => 0.0,
+            }
+        })
     }
 
     fn draw_team(&self, side: usize, d: &mut DrawList) {
         let mine = &self.teams[side];
         let done = self.stepping(side);
-        let lift = trig::sin(done * std::f32::consts::PI);
+        let lifts = self.lifts(side);
         for foot in 0..2 {
             let x = mine.were[foot] + (mine.planks[foot] - mine.were[foot]) * done;
             let moved = (mine.planks[foot] - mine.were[foot]).abs() > 1.0;
-            let up = match (mine.hopped, moved) {
-                (true, _) => lift * 15.0,
-                (false, true) => lift * 5.0,
-                _ => 0.0,
-            };
-            let y = Self::lane(side) + if foot == 0 { -4.6 } else { 4.6 };
+            let up = lifts[foot];
+            let y = Self::lane(side) + ASIDE[foot];
             let tag = ("clog", (side * 2 + foot) as u32);
             d.solid(["clog_0", "clog_1"][side], vec3(x, y, up))
                 .tag(tag.0, tag.1);
@@ -644,23 +663,14 @@ impl ClogRace {
             }
         }
         for seat in mates(side) {
-            let mut figure = self.stand(seat);
-            figure.beat = self.party.tick;
-            if self.party.phase == Phase::Over && self.party.winners.contains(&seat) {
-                figure.arms = Arms::Up;
-            }
-            if mine.down > 0 {
-                fx::stars(
-                    d,
-                    figure.place(vec3(0.0, 0.0, 27.0)),
-                    self.party.tick,
-                    seat as u32,
-                );
-            }
+            let stance = self.stand(seat);
             if seat == 0 {
-                ring(d, vec3(figure.feet.x, figure.feet.y, 0.3));
+                ring(d, vec3(stance.feet.x, stance.feet.y, 0.3));
             }
-            figure.draw(d);
+            let toy = self.party.bodies[seat].draw(d, &stance);
+            if mine.down > 0 {
+                fx::stars(d, toy.over(), self.party.tick, seat as u32);
+            }
         }
     }
 

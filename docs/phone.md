@@ -46,4 +46,6 @@ Counted over the first 40 seconds of a round of bots, at its fullest frame, on 2
 | The barrel | 487 | 46,022 | 20,442 | 0.01 | 0.03 |
 | Pick screen | 91 | 15,348 | 12,902 | 0.01 | 0.01 |
 
+Since 2026-12-25 the players move on the engine's people: 16 more things in the scene, the same triangles, and on a cloud machine, not in a browser, about 0.015 ms more a step. The table has not been counted again.
+
 The processor has next to nothing to do, so what a phone spends is its GPU's: filling the picture, the shadows and the soft light. The 10 to 20 ms a frame that a machine with no graphics card takes is not a phone's: its browser draws on its GPU, by WebGL2 at the least. **No phone has been timed**, so the 70,000 triangles a frame of `docs/art.md` is a guess for a phone, and haka pei and canal poles, which stand near it, are the first to look at if one is slow. Effects over the whole picture, a glow say, cost by its size and not by the scene, so one a round.

@@ -5,7 +5,7 @@
 
 use engine::assets::{AssetFile, Assets};
 use engine::prelude::*;
-use traditions::figure::{Arms, Figure};
+use traditions::figure::{Arms, Body, Stance};
 
 fn main() {
     let mut args = std::env::args().skip(1).peekable();
@@ -88,10 +88,9 @@ fn main() {
         let angle = turn.to_radians();
         if let Some(seat) = name.strip_prefix("seat_") {
             let seat: usize = seat.parse().unwrap();
-            let mut figure = Figure::new(seat, spot, -angle);
-            figure.legs = seat as f32 * 3.0;
-            figure.arms = [Arms::Swing, Arms::Up, Arms::Out, Arms::Ahead][seat / 2];
-            figure.draw(&mut d);
+            let mut stance = Stance::new(seat, spot, -angle);
+            stance.arms = [Arms::Own, Arms::Up, Arms::Out, Arms::Ahead][seat / 2];
+            Body::new(&stance).draw(&mut d, &stance);
             continue;
         }
         let turned = Turn3::about_z(-angle);

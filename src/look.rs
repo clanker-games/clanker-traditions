@@ -4,7 +4,7 @@
 
 use engine::prelude::*;
 
-use crate::figure::{Arms, Figure, tipped};
+use crate::figure::{Arms, Doing, Ground, Stance, tipped};
 use crate::logrolling::{
     HEIGHT, LOG, LOG_LENGTH, LOG_RADIUS, Logrolling, Phase, Roller, Standing, WATER, roller_id,
 };
@@ -206,72 +206,106 @@ fn draw_river(round: &Logrolling, tuning: &Tuning, d: &mut DrawList) {
 
 const FOAM: [&str; 3] = ["foam_0", "foam_1", "foam_2"];
 
-fn draw_roller(round: &Logrolling, seat: usize, d: &mut DrawList) {
-    let roller = &round.rollers[seat];
-    match roller.standing {
-        Standing::Wet { since, .. } => {
-            draw_swimmer(round, roller, seat, round.tick.saturating_sub(since), d);
-        }
-        Standing::Up | Standing::Slipping => {
-            let Some(body) = round.physics.body(roller_id(seat)) else {
-                return;
-            };
-            let up = roller.standing == Standing::Up;
-            if seat == 0 && up {
-                let feet = body.pos - vec3(0.0, 0.0, HEIGHT / 2.0 - 0.4);
-                // It lies on the bark, which slopes across the log.
-                let lean = trig::atan2(-body.pos.y, body.pos.z - HEIGHT / 2.0);
-                d.solid("ring", feet)
-                    .orient(Turn3::about(vec3(1.0, 0.0, 0.0), lean))
-                    .no_shadow()
-                    .shine(0.8)
-                    .tag("ring", 0);
-            }
-            let facing = if roller.faces_camera { 1.0 } else { -1.0 };
-            let feet = body.pos + body.turn.apply(vec3(0.0, 0.0, -HEIGHT / 2.0));
-            let mut figure = Figure::new(seat, feet, 0.0);
-            figure.turn = body.turn * Turn3::about_z(facing * std::f32::consts::FRAC_PI_2);
-            figure.legs = roller.legs;
-            figure.beat = round.tick;
-            figure.tag = "roller";
-            // Arms go out the further from the top they are, and flail on the
-            // way down.
-            if !up {
-                figure.arms = Arms::Up;
-                figure.beat = round.tick * 2;
-            } else if roller.level < 0.93 {
-                figure.arms = Arms::Out;
-            }
-            if round.phase == Phase::Over && round.winners.contains(&seat) {
-                figure.arms = Arms::Up;
-            }
-            figure.draw(d);
-        }
-    }
+/// How far round from the top of the log the bark under a place is, in radians:
+/// more than 0 toward the camera.
+pub fn round(y: f32) -> f32 {
+    let y = (y / LOG_RADIUS).clamp(-0.85, 0.85);
+    trig::atan2(y, (1.0 - y * y).sqrt())
 }
 
-/// Someone who fell in: a splash, then a head that bobs up and drifts.
-fn draw_swimmer(round: &Logrolling, roller: &Roller, seat: usize, wet: u32, d: &mut DrawList) {
-    let since = wet as f32 * DT;
+/// How a player stands: running on the bark, on the way down, or in the water.
+pub fn stance(round: &Logrolling, seat: usize) -> Stance {
+    let roller = &round.rollers[seat];
+    let facing = if roller.faces_camera { 1.0 } else { -1.0 };
+    let heading = facing * std::f32::consts::FRAC_PI_2;
+    let won = round.phase == Phase::Over && round.winners.contains(&seat);
+    let body = round.physics.body(roller_id(seat));
+    let (Some(body), Standing::Up | Standing::Slipping) = (body, roller.standing) else {
+        let (at, since) = went_in(round, seat);
+        let bob = trig::sin(round.tick as f32 * 0.06 + seat as f32) * 1.2;
+        // Under at first, and then up.
+        let under = (1.0 - since / 0.5).max(0.0) * 16.0;
+        let side = at.y.signum();
+        let feet = at + vec3(0.0, 0.0, bob - 11.5 - under);
+        let mut stance = Stance::new(seat, feet, side * std::f32::consts::FRAC_PI_2);
+        stance.doing = Doing::Swims;
+        stance.beat = round.tick;
+        stance.tag = "swimmer";
+        return stance;
+    };
+    let low = vec3(0.0, 0.0, -HEIGHT / 2.0);
+    let mut stance = Stance::new(seat, body.pos + body.turn.apply(low), heading);
+    stance.beat = round.tick;
+    stance.tag = "roller";
+    if roller.standing == Standing::Slipping {
+        // They flail on the way down.
+        stance.tilt = body.turn;
+        stance.doing = Doing::Flies;
+        stance.arms = Arms::Up;
+        stance.beat = round.tick * 2;
+        return stance;
+    }
+    // Their boots are on the bark, which goes by under them.
+    let angle = roller.around;
+    let bark = LOG_RADIUS * trig::cos(angle);
+    let gap = (stance.feet.z - bark).clamp(0.0, 1.5);
+    stance.ground = Ground::Bark {
+        at: stance.feet - vec3(0.0, 0.0, gap),
+        run: roller.trod,
+        angle,
+        radius: LOG_RADIUS,
+    };
+    stance.feet = vec3(body.pos.x, roller.trod, 0.0);
+    // Arms go out the further from the top they are.
+    if won {
+        stance.arms = Arms::Up;
+    } else if roller.level < 0.93 {
+        stance.arms = Arms::Out;
+    }
+    stance
+}
+
+/// Where one who fell in is, and how many seconds ago that was.
+fn went_in(round: &Logrolling, seat: usize) -> (Vec3, f32) {
+    let roller = &round.rollers[seat];
+    let since = match roller.standing {
+        Standing::Wet { since, .. } => round.tick.saturating_sub(since) as f32 * DT,
+        _ => 0.0,
+    };
     // Thrown clear of the log, on the side they went in.
     let side = if roller.pos.y < 0.0 { -1.0 } else { 1.0 };
     let across = roller.pos.x.clamp(-LOG_LENGTH * 0.62, LOG_LENGTH * 0.62);
-    let at = vec3(
-        across,
-        side * (roller.pos.y.abs().max(LOG_RADIUS + 10.0) + (since * 9.0).min(16.0)),
-        WATER,
-    );
-    fx::splash(d, at, wet, seat as u32);
-    if since > 0.35 {
-        let bob = trig::sin(round.tick as f32 * 0.06 + seat as f32) * 1.2;
-        let mut figure = Figure::new(seat, at + vec3(0.0, 0.0, -11.5 + bob), 0.0);
-        figure.turn = Turn3::about_z(side * std::f32::consts::FRAC_PI_2);
-        figure.arms = Arms::Out;
-        figure.beat = round.tick;
-        figure.tag = "swimmer";
-        figure.draw(d);
-        fx::wake(d, at, round.tick, seat as u32);
+    let far = roller.pos.y.abs().max(LOG_RADIUS + 10.0) + (since * 9.0).min(16.0);
+    (vec3(across, side * far, WATER), since)
+}
+
+fn draw_roller(round: &Logrolling, seat: usize, d: &mut DrawList) {
+    let roller = &round.rollers[seat];
+    let toy = |d: &mut DrawList| round.bodies[seat].draw(d, &stance(round, seat));
+    if let Standing::Wet { since, .. } = roller.standing {
+        // A splash, then a head that bobs up and drifts.
+        let (at, ago) = went_in(round, seat);
+        fx::splash(d, at, round.tick.saturating_sub(since), seat as u32);
+        if ago > 0.2 {
+            toy(d);
+            fx::wake(d, at, round.tick, seat as u32);
+        }
+        return;
     }
+    if seat == 0
+        && roller.standing == Standing::Up
+        && let Some(body) = round.physics.body(roller_id(seat))
+    {
+        let feet = body.pos - vec3(0.0, 0.0, HEIGHT / 2.0 - 0.4);
+        // It lies on the bark, which slopes across the log.
+        let lean = trig::atan2(-body.pos.y, body.pos.z - HEIGHT / 2.0);
+        d.solid("ring", feet)
+            .orient(Turn3::about(vec3(1.0, 0.0, 0.0), lean))
+            .no_shadow()
+            .shine(0.8)
+            .tag("ring", 0);
+    }
+    toy(d);
 }
 
 /// The words in the middle of the picture, if there are any.
