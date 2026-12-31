@@ -11,6 +11,14 @@ v0.3, dated today, and commits nothing. -->
 
 ## Gameplay
 
+## Interface
+
+## Fixes
+
+# v0.3 · 2026-12-31
+
+## Gameplay
+
 - The players move like wooden toys: they patter and waddle on flat boots, bob their heads, and topple over stiff and rock back up.
 - Boots stay where they step, on the turning log, on the tilting barrel and in the straps of the clogs.
 - On a pole they climb hand over hand, in the water they paddle, and clubs and sticks are in their hands.
@@ -18,8 +26,6 @@ v0.3, dated today, and commits nothing. -->
 ## Interface
 
 - The launcher shows how long you have played, without the menu and the list of rounds. It counts from this version on.
-
-## Fixes
 
 # v0.2 · 2026-12-25
 
