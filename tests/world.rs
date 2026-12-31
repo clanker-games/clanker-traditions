@@ -125,6 +125,46 @@ fn the_pick_screen_starts_every_round() {
     }
 }
 
+/// The launcher's time played: a round is, from its drum through a go you are
+/// out of to the next one, which begins by itself, and the pick screen is not.
+#[test]
+fn a_round_is_time_played_and_the_pick_screen_is_not() {
+    let (a, start) = (
+        Input {
+            a: true,
+            ..Input::NONE
+        },
+        Input {
+            start: true,
+            ..Input::NONE
+        },
+    );
+    for (at, card) in CARDS.iter().enumerate() {
+        let mut world = World::new(3, Tuning::default());
+        if let Screen::Menu(menu) = &mut world.screen {
+            menu.chosen = at;
+        }
+        world.step(&Input::NONE, &mut Vec::new());
+        assert!(!world.in_play(0), "{}: the pick screen", card.id);
+        world.step(&a, &mut Vec::new());
+        let (mut over, mut next) = (false, false);
+        for _ in 0..HZ * 200 {
+            assert!(world.in_play(0), "{}", card.id);
+            world.step(&Input::NONE, &mut Vec::new());
+            let now = world.round().is_some_and(Round::over);
+            next = over && !now;
+            over = now;
+            if next {
+                break;
+            }
+        }
+        assert!(next, "{}: no next go by itself", card.id);
+        assert!(world.in_play(0), "{}: the next go", card.id);
+        world.step(&start, &mut Vec::new());
+        assert!(!world.in_play(0), "{}: back on the pick screen", card.id);
+    }
+}
+
 /// What the pick screen says fits its card, and what a round writes stays on
 /// the canvas, through a go of bots and the end of it.
 #[test]

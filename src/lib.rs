@@ -390,6 +390,12 @@ impl Game for World {
         }
     }
 
+    /// The launcher's time played leaves out the pick screen (A226 of the
+    /// engine). The rest after a go is play: the next one begins by itself.
+    fn in_play(&self, _seat: u32) -> bool {
+        self.round().is_some()
+    }
+
     fn goals(&self, goals: &mut Goals) {
         let round = self.round();
         goals.reach("in_a_round", round.is_some());

@@ -17,6 +17,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- The launcher shows how long you have played, without the menu and the list of rounds. It counts from this version on.
+
 ## Fixes
 
 # v0.2 · 2026-12-25
