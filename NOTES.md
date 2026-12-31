@@ -13,6 +13,8 @@ v0.3, dated today, and commits nothing. -->
 
 ## Interface
 
+- The menu is a log in the river: each row is a side of it, some of the players stand on top, arms up if they have won the most, and everyone's wins are on the board below.
+
 ## Fixes
 
 # v0.3 · 2026-12-31

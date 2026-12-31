@@ -5,6 +5,7 @@
 //! - `rounds`: which rounds there are, with a card for each, and the one type
 //!   that is any of them.
 //! - `menu`: the pick screen.
+//! - `esc_menu`: the menu Esc opens, a rolling log.
 //! - `party`: what the rounds share: the drum, the buttons, places and wins.
 //! - `taps`: what a finger on the picture does, on a phone.
 //! - `walker`, `figure`, `hud`: a player on the ground, how players move and
@@ -25,6 +26,7 @@ pub mod bots;
 pub mod burning_ball;
 pub mod canal_poles;
 pub mod clog_race;
+pub mod esc_menu;
 pub mod feet;
 pub mod figure;
 pub mod fx;
@@ -250,6 +252,7 @@ impl Game for World {
     const NAME: &'static str = "traditions";
     const TITLE: &'static str = "Traditions";
     const ICON: Option<&'static [u8]> = Some(include_bytes!("../icon.png"));
+    const MENU: MenuLook = esc_menu::LOOK;
     const CANVAS_SIZE: (u32, u32) = CANVAS_SIZE;
     const GPU_SCENE: bool = true;
     /// A finger on the picture is the mouse: see `taps`.
@@ -346,6 +349,10 @@ impl Game for World {
             Screen::Menu(menu) => menu.draw(d),
             Screen::Round(round) => round.draw(&self.tuning, d),
         }
+    }
+
+    fn draw_menu(&self, _seat: u32, menu: &MenuView, d: &mut DrawList) {
+        esc_menu::draw(self, menu, d);
     }
 
     /// The window hides the system's cursor over a game that reads the mouse.
